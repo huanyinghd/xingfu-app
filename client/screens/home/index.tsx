@@ -80,24 +80,71 @@ const Star: React.FC<StarProps> = ({ x, y, size, opacity, delay }) => {
 const ShootingStar: React.FC = () => {
   const [position] = useState(new Animated.ValueXY());
   const [opacity] = useState(new Animated.Value(0));
+  const [scale] = useState(new Animated.Value(1));
 
   useEffect(() => {
     const runAnimation = () => {
-      position.setValue({ x: SCREEN_WIDTH, y: 0 });
+      // 从左下角开始，向右上方弧形划过
+      position.setValue({ x: -150, y: SCREEN_HEIGHT * 0.8 });
       opacity.setValue(1);
+      scale.setValue(1);
 
       Animated.parallel([
-        Animated.timing(position, {
-          toValue: { x: -100, y: SCREEN_HEIGHT * 0.5 },
-          duration: 1500,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0,
-          duration: 1500,
-          useNativeDriver: true,
-        }),
+        // 从左下向右上的弧形轨迹
+        Animated.sequence([
+          Animated.timing(position.x, {
+            toValue: SCREEN_WIDTH * 0.3,
+            duration: 800,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(position.x, {
+            toValue: SCREEN_WIDTH + 150,
+            duration: 1200,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.sequence([
+          Animated.timing(position.y, {
+            toValue: SCREEN_HEIGHT * 0.2,
+            duration: 800,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(position.y, {
+            toValue: -100,
+            duration: 1200,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+        // 渐变消失
+        Animated.sequence([
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(opacity, {
+            toValue: 0,
+            duration: 1500,
+            useNativeDriver: true,
+          }),
+        ]),
+        // 缩放渐变
+        Animated.sequence([
+          Animated.timing(scale, {
+            toValue: 1.2,
+            duration: 800,
+            useNativeDriver: true,
+          }),
+          Animated.timing(scale, {
+            toValue: 0.5,
+            duration: 1200,
+            useNativeDriver: true,
+          }),
+        ]),
       ]).start(() => {
         setTimeout(runAnimation, Math.random() * 5000 + 3000);
       });
@@ -105,18 +152,35 @@ const ShootingStar: React.FC = () => {
 
     const timeout = setTimeout(runAnimation, 2000);
     return () => clearTimeout(timeout);
-  }, [position, opacity]);
+  }, [position, opacity, scale]);
 
   return (
     <Animated.View
       style={[
-        styles.shootingStar,
+        styles.shootingStarContainer,
         {
-          transform: [{ translateX: position.x }, { translateY: position.y }],
+          transform: [
+            { translateX: position.x },
+            { translateY: position.y },
+            { scale },
+          ],
           opacity,
         },
       ]}
-    />
+    >
+      {/* 流星主体 - 带渐变的尾巴 */}
+      <LinearGradient
+        colors={[
+          'rgba(255, 255, 255, 0)',
+          'rgba(255, 200, 100, 0.3)',
+          'rgba(255, 150, 50, 0.6)',
+          'rgba(255, 255, 255, 1)',
+        ]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.shootingStarGradient}
+      />
+    </Animated.View>
   );
 };
 
@@ -333,6 +397,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
+  },
+  shootingStarContainer: {
+    position: 'absolute',
+    width: 150,
+    height: 4,
+    overflow: 'hidden',
+    borderRadius: 2,
+  },
+  shootingStarGradient: {
+    width: 150,
+    height: 4,
+    borderRadius: 2,
   },
   shootingStar: {
     position: 'absolute',
