@@ -59,15 +59,15 @@ export const getTimeBasedTheme = (): Theme => {
 export const getGreeting = (): string => {
   const hour = dayjs().hour();
   if (hour >= 5 && hour < 12) {
-    return '早安，创意家';
+    return '早上好，星辰';
   } else if (hour >= 12 && hour < 14) {
-    return '午安，思考者';
+    return '中午好，星辰';
   } else if (hour >= 14 && hour < 18) {
-    return '下午好，创想家';
+    return '下午好，星辰';
   } else if (hour >= 18 && hour < 22) {
-    return '晚安，造梦师';
+    return '晚上好，星辰';
   } else {
-    return '夜深了，星灵';
+    return '夜深了，星辰';
   }
 };
 
