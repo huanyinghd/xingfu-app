@@ -8,7 +8,6 @@ import '../global.css';
 
 LogBox.ignoreLogs([
   "TurboModuleRegistry.getEnforcing(...): 'RNMapsAirModule' could not be found",
-  // 添加其它想暂时忽略的错误或警告信息
 ]);
 
 export default function RootLayout() {
@@ -23,6 +22,17 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ title: "" }} />
+        <Stack.Screen name="ideas" options={{ title: "灵感" }} />
+        <Stack.Screen name="notes" options={{ title: "笔记" }} />
+        <Stack.Screen name="todos" options={{ title: "待办" }} />
+        <Stack.Screen name="calendar" options={{ title: "星浮日历" }} />
+        <Stack.Screen name="search" options={{ title: "搜索" }} />
+        <Stack.Screen name="trash" options={{ title: "回收站" }} />
+        <Stack.Screen name="lock" options={{ title: "隐私锁" }} />
+        <Stack.Screen name="build" options={{ title: "建设空间" }} />
+        <Stack.Screen name="inventory" options={{ title: "星浮背包" }} />
+        <Stack.Screen name="privacy" options={{ title: "隐私政策" }} />
+        <Stack.Screen name="note-detail" options={{ title: "笔记详情" }} />
       </Stack>
       <Toast />
     </Provider>
