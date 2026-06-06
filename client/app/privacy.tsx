@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'r
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 
 const PRIVACY_CONTENT = `
 # 隐私政策
@@ -54,6 +55,7 @@ const PRIVACY_CONTENT = `
 
 export default function PrivacyScreen() {
   const insets = useSafeAreaInsets();
+  const router = useSafeRouter();
 
   const renderContent = () => {
     const lines = PRIVACY_CONTENT.split('\n');
@@ -102,7 +104,7 @@ export default function PrivacyScreen() {
       />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color="#1F2937" />
         </TouchableOpacity>
         <Text style={styles.title}>隐私政策</Text>

@@ -31,11 +31,6 @@ export default function LockScreen() {
   const [hasHardware, setHasHardware] = useState(false);
   const [supportedTypes, setSupportedTypes] = useState<string[]>([]);
 
-  useEffect(() => {
-    checkLockStatus();
-    checkBiometric();
-  }, []);
-
   const checkLockStatus = async () => {
     const isEnabled = await lock.isEnabled();
     if (isEnabled) {
@@ -67,6 +62,11 @@ export default function LockScreen() {
       setBiometricEnabled(enabled);
     }
   };
+
+  useEffect(() => {
+    checkLockStatus();
+    checkBiometric();
+  }, []);
 
   const shake = () => {
     Animated.sequence([

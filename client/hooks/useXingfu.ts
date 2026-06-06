@@ -25,17 +25,16 @@ export const useTheme = () => {
 };
 
 export const useStars = (count: number = 80) => {
-  const [stars, setStars] = useState<Array<{
+  // 使用useState初始化随机数据，useEffect确保只在挂载时生成一次
+  const [stars] = useState<Array<{
     id: number;
     x: number;
     y: number;
     size: number;
     opacity: number;
     delay: number;
-  }>>([]);
-
-  useEffect(() => {
-    const newStars = Array.from({ length: count }, (_, i) => ({
+  }>>(() => {
+    return Array.from({ length: count }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
       y: Math.random() * 100,
@@ -43,8 +42,7 @@ export const useStars = (count: number = 80) => {
       opacity: Math.random() * 0.5 + 0.3,
       delay: Math.random() * 2000,
     }));
-    setStars(newStars);
-  }, [count]);
+  });
 
   return stars;
 };

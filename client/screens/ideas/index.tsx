@@ -304,8 +304,9 @@ export default function IdeasScreen() {
             {!editingIdea && (
               <View style={styles.shapeSelector}>
                 <Text style={[styles.shapeLabel, { color: colors.muted }]}>选择形状</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <View style={styles.shapeOptions}>
+                <View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={styles.shapeOptions}>
                     {IDEA_SHAPES.map(shapeType => (
                       <TouchableOpacity
                         key={shapeType}
@@ -329,7 +330,8 @@ export default function IdeasScreen() {
                       </TouchableOpacity>
                     ))}
                   </View>
-                </ScrollView>
+                  </ScrollView>
+                </View>
               </View>
             )}
 
