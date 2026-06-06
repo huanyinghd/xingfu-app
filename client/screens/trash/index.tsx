@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useXingfu';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { trash, TrashItem } from '@/utils/storage';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -46,6 +47,7 @@ const getContent = (item: TrashItem): string => {
 export default function TrashScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useSafeRouter();
 
   const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -178,7 +180,7 @@ export default function TrashScreen() {
 
       {/* 头部 */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>回收站</Text>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,27 +10,28 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/hooks/useXingfu';
 import { activity } from '@/utils/storage';
 import { getDailyQuote } from '@/utils/rewards';
 import dayjs from 'dayjs';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const DAY_SIZE = (SCREEN_WIDTH - 48) / 7;
+const DAY_SIZE = (SCREEN_WIDTH - 40) / 7;
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 interface DayData {
   date: string;
-  hasIdea: boolean;
-  hasNote: boolean;
-  hasTodo: boolean;
+  ideaCount: number;
+  noteCount: number;
+  todoCount: number;
 }
 
 export default function CalendarScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useRouter();
 
   const [currentMonth, setCurrentMonth] = useState(dayjs());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -51,9 +52,9 @@ export default function CalendarScreen() {
       const activities = data.get(date);
       newDayData.set(date, {
         date,
-        hasIdea: activities?.ideas || false,
-        hasNote: activities?.notes || false,
-        hasTodo: activities?.todos || false,
+        ideaCount: activities?.ideaCount || 0,
+        noteCount: activities?.noteCount || 0,
+        todoCount: activities?.todoCount || 0,
       });
     }
     
@@ -116,13 +117,16 @@ export default function CalendarScreen() {
       const isToday = date === today;
       const isSelected = date === selectedDate;
       const dayInfo = dayData.get(date);
+      
+      const hasAnyActivity = dayInfo && (dayInfo.ideaCount > 0 || dayInfo.noteCount > 0 || dayInfo.todoCount > 0);
+      const totalCount = (dayInfo?.ideaCount || 0) + (dayInfo?.noteCount || 0) + (dayInfo?.todoCount || 0);
 
       return (
         <TouchableOpacity
           key={day}
           style={[
             styles.dayCell,
-            isToday && { backgroundColor: '#8B5CF6' },
+            isToday && styles.dayCellToday,
             isSelected && !isToday && { backgroundColor: colors.surfaceElevated },
           ]}
           onPress={() => handleDayPress(date)}
@@ -137,21 +141,35 @@ export default function CalendarScreen() {
             {day}
           </Text>
           
-          {/* 活动指示点 */}
-          <View style={styles.dots}>
-            {dayInfo?.hasNote && <View style={[styles.dot, { backgroundColor: '#3B82F6' }]} />}
-            {dayInfo?.hasIdea && <View style={[styles.dot, { backgroundColor: '#8B5CF6' }]} />}
-            {dayInfo?.hasTodo && <View style={[styles.dot, { backgroundColor: '#10B981' }]} />}
-          </View>
+          {/* 数字显示 */}
+          {hasAnyActivity && (
+            <View style={styles.countsContainer}>
+              {dayInfo.noteCount > 0 && (
+                <Text style={[styles.countText, { color: '#3B82F6' }]}>
+                  {dayInfo.noteCount}
+                </Text>
+              )}
+              {dayInfo.ideaCount > 0 && (
+                <Text style={[styles.countText, { color: '#8B5CF6' }]}>
+                  {dayInfo.ideaCount}
+                </Text>
+              )}
+              {dayInfo.todoCount > 0 && (
+                <Text style={[styles.countText, { color: '#10B981' }]}>
+                  {dayInfo.todoCount}
+                </Text>
+              )}
+            </View>
+          )}
         </TouchableOpacity>
       );
     });
   };
 
   const monthStats = {
-    ideas: Array.from(dayData.values()).filter(d => d.hasIdea).length,
-    notes: Array.from(dayData.values()).filter(d => d.hasNote).length,
-    todos: Array.from(dayData.values()).filter(d => d.hasTodo).length,
+    ideas: Array.from(dayData.values()).reduce((sum, d) => sum + d.ideaCount, 0),
+    notes: Array.from(dayData.values()).reduce((sum, d) => sum + d.noteCount, 0),
+    todos: Array.from(dayData.values()).reduce((sum, d) => sum + d.todoCount, 0),
   };
 
   return (
@@ -166,10 +184,10 @@ export default function CalendarScreen() {
 
       {/* 头部 */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>星浮日历</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>日历</Text>
         <TouchableOpacity onPress={goToToday} style={styles.todayButton}>
           <Text style={[styles.todayText, { color: '#8B5CF6' }]}>今天</Text>
         </TouchableOpacity>
@@ -218,16 +236,13 @@ export default function CalendarScreen() {
         {/* 图例 */}
         <View style={styles.legend}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#3B82F6' }]} />
-            <Text style={[styles.legendText, { color: colors.muted }]}>笔记</Text>
+            <Text style={[styles.legendText, { color: '#3B82F6' }]}>笔记</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#8B5CF6' }]} />
-            <Text style={[styles.legendText, { color: colors.muted }]}>灵感</Text>
+            <Text style={[styles.legendText, { color: '#8B5CF6' }]}>灵感</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#10B981' }]} />
-            <Text style={[styles.legendText, { color: colors.muted }]}>待办</Text>
+            <Text style={[styles.legendText, { color: '#10B981' }]}>待办</Text>
           </View>
         </View>
 
@@ -262,37 +277,37 @@ export default function CalendarScreen() {
               {dayjs(selectedDate).format('MM月DD日')}
             </Text>
             <View style={styles.dayDetailContent}>
-              {selectedDayActivities.hasNote && (
+              {selectedDayActivities.noteCount > 0 && (
                 <View style={styles.dayDetailItem}>
                   <View style={[styles.dayDetailIcon, { backgroundColor: '#3B82F620' }]}>
                     <Text>📝</Text>
                   </View>
                   <Text style={[styles.dayDetailText, { color: colors.foreground }]}>
-                    记录了 {monthStats.notes > 0 ? '' : ''} 篇笔记
+                    记录了 {selectedDayActivities.noteCount} 篇笔记
                   </Text>
                 </View>
               )}
-              {selectedDayActivities.hasIdea && (
+              {selectedDayActivities.ideaCount > 0 && (
                 <View style={styles.dayDetailItem}>
                   <View style={[styles.dayDetailIcon, { backgroundColor: '#8B5CF620' }]}>
                     <Text>✨</Text>
                   </View>
                   <Text style={[styles.dayDetailText, { color: colors.foreground }]}>
-                    捕捉了灵感碎片
+                    捕捉了 {selectedDayActivities.ideaCount} 条灵感碎片
                   </Text>
                 </View>
               )}
-              {selectedDayActivities.hasTodo && (
+              {selectedDayActivities.todoCount > 0 && (
                 <View style={styles.dayDetailItem}>
                   <View style={[styles.dayDetailIcon, { backgroundColor: '#10B98120' }]}>
                     <Text>✅</Text>
                   </View>
                   <Text style={[styles.dayDetailText, { color: colors.foreground }]}>
-                    完成了待办事项
+                    完成了 {selectedDayActivities.todoCount} 个待办事项
                   </Text>
                 </View>
               )}
-              {!selectedDayActivities.hasNote && !selectedDayActivities.hasIdea && !selectedDayActivities.hasTodo && (
+              {selectedDayActivities.noteCount === 0 && selectedDayActivities.ideaCount === 0 && selectedDayActivities.todoCount === 0 && (
                 <Text style={[styles.dayDetailEmpty, { color: colors.muted }]}>
                   这一天还没有记录
                 </Text>
@@ -387,43 +402,39 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     width: DAY_SIZE,
-    height: DAY_SIZE,
+    height: 50,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: DAY_SIZE / 2,
+    borderRadius: 8,
+  },
+  dayCellToday: {
+    backgroundColor: '#8B5CF6',
   },
   dayText: {
     fontSize: 14,
   },
-  dots: {
+  countsContainer: {
     flexDirection: 'row',
-    position: 'absolute',
-    bottom: 4,
     gap: 2,
+    marginTop: 2,
   },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
+  countText: {
+    fontSize: 9,
+    fontWeight: '600',
   },
   legend: {
     flexDirection: 'row',
     justifyContent: 'center',
     marginTop: 20,
-    gap: 20,
+    gap: 24,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
   },
   legendText: {
     fontSize: 12,
+    fontWeight: '600',
   },
   statsSection: {
     marginTop: 30,

@@ -577,14 +577,11 @@ export const activity = {
   },
 
   async getMonthActivity(year: number, month: number): Promise<Map<string, {
-    ideas: boolean;
-    notes: boolean;
-    todos: boolean;
+    ideaCount: number;
+    noteCount: number;
+    todoCount: number;
   }>> {
-    const result = new Map<string, { ideas: boolean; notes: boolean; todos: boolean }>();
-
-    const startOfMonth = dayjs().year(year).month(month).startOf('month');
-    const endOfMonth = dayjs().year(year).month(month).endOf('month');
+    const result = new Map<string, { ideaCount: number; noteCount: number; todoCount: number }>();
 
     const [allIdeas, allNotes, allTodos] = await Promise.all([
       ideas.getAll(),
@@ -592,35 +589,31 @@ export const activity = {
       todos.getAll(),
     ]);
 
-    // 收集所有日期
-    const processItems = (items: { createdAt: string }[]) => {
-      items.forEach(item => {
-        const date = dayjs(item.createdAt).format('YYYY-MM-DD');
-        if (!result.has(date)) {
-          result.set(date, { ideas: false, notes: false, todos: false });
-        }
-      });
-    };
-
+    // 统计灵感数量
     allIdeas.forEach(i => {
       const date = dayjs(i.createdAt).format('YYYY-MM-DD');
-      if (result.has(date)) {
-        result.get(date)!.ideas = true;
+      if (!result.has(date)) {
+        result.set(date, { ideaCount: 0, noteCount: 0, todoCount: 0 });
       }
+      result.get(date)!.ideaCount++;
     });
 
+    // 统计笔记数量
     allNotes.forEach(n => {
       const date = dayjs(n.createdAt).format('YYYY-MM-DD');
-      if (result.has(date)) {
-        result.get(date)!.notes = true;
+      if (!result.has(date)) {
+        result.set(date, { ideaCount: 0, noteCount: 0, todoCount: 0 });
       }
+      result.get(date)!.noteCount++;
     });
 
+    // 统计待办数量
     allTodos.forEach(t => {
       const date = dayjs(t.createdAt).format('YYYY-MM-DD');
-      if (result.has(date)) {
-        result.get(date)!.todos = true;
+      if (!result.has(date)) {
+        result.set(date, { ideaCount: 0, noteCount: 0, todoCount: 0 });
       }
+      result.get(date)!.todoCount++;
     });
 
     return result;
