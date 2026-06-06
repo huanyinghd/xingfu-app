@@ -428,9 +428,9 @@ export const trash = {
     const allNotes = await storage.get<Note[]>(STORAGE_KEYS.NOTES) || [];
     const allTodos = await storage.get<Todo[]>(STORAGE_KEYS.TODOS) || [];
 
-    let newIdeas = allIdeas.filter(i => i.id !== id);
-    let newNotes = allNotes.filter(n => n.id !== id);
-    let newTodos = allTodos.filter(t => t.id !== id);
+    const newIdeas = allIdeas.filter(i => i.id !== id);
+    const newNotes = allNotes.filter(n => n.id !== id);
+    const newTodos = allTodos.filter(t => t.id !== id);
 
     if (allIdeas.length !== newIdeas.length) {
       await storage.set(STORAGE_KEYS.IDEAS, newIdeas);

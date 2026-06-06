@@ -39,10 +39,10 @@ export const DARK_THEME = {
 
 export type Theme = typeof LIGHT_THEME;
 
-// 判断是否为夜间（22:00 - 6:00）
+// 判断是否为夜间（18:00 - 6:00）
 export const isNightTime = (): boolean => {
   const hour = dayjs().hour();
-  return hour >= 22 || hour < 6;
+  return hour >= 18 || hour < 6;
 };
 
 // 获取当前主题

@@ -10,6 +10,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import { useTheme } from '@/hooks/useXingfu';
 import { activity } from '@/utils/storage';
 import { getDailyQuote } from '@/utils/rewards';
@@ -59,9 +60,11 @@ export default function CalendarScreen() {
     setDayData(newDayData);
   }, [currentMonth]);
 
-  useEffect(() => {
-    loadMonthData();
-  }, [loadMonthData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadMonthData();
+    }, [loadMonthData])
+  );
 
   const handleDayPress = (date: string) => {
     setSelectedDate(date);

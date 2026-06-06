@@ -12,9 +12,10 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import dayjs from 'dayjs';
 import { useTheme, useStars, useGreeting } from '@/hooks/useXingfu';
-import { getStreakData, getBadgeLevel, getEncouragement } from '@/utils/streak';
+import { getStreakData, getBadgeLevel } from '@/utils/streak';
 import { getRandomReward } from '@/utils/rewards';
 import { stats } from '@/utils/storage';
 
@@ -121,6 +122,7 @@ const ShootingStar: React.FC = () => {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const router = useSafeRouter();
   const { isDark, colors } = useTheme();
   const greeting = useGreeting();
   const stars = useStars(80);
@@ -134,32 +136,32 @@ export default function HomeScreen() {
     completedTodosCount: 0,
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const streakData = await getStreakData();
     setStreak(streakData.currentStreak);
     
     const statsResult = await stats.get();
     setStatsData(statsResult);
-  };
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const badge = getBadgeLevel(streak);
 
   const quickActions = [
-    { icon: 'zap', label: '记灵感', color: '#8B5CF6', bgColor: 'rgba(139, 92, 246, 0.15)' },
-    { icon: 'edit-3', label: '写笔记', color: '#3B82F6', bgColor: 'rgba(59, 130, 246, 0.15)' },
-    { icon: 'check-square', label: '加待办', color: '#10B981', bgColor: 'rgba(16, 185, 129, 0.15)' },
-    { icon: 'search', label: '搜索', color: '#F59E0B', bgColor: 'rgba(245, 158, 11, 0.15)' },
+    { icon: 'zap', label: '记灵感', color: '#8B5CF6', bgColor: 'rgba(139, 92, 246, 0.15)', route: '/ideas' },
+    { icon: 'edit-3', label: '写笔记', color: '#3B82F6', bgColor: 'rgba(59, 130, 246, 0.15)', route: '/notes' },
+    { icon: 'check-square', label: '加待办', color: '#10B981', bgColor: 'rgba(16, 185, 129, 0.15)', route: '/todos' },
+    { icon: 'search', label: '搜索', color: '#F59E0B', bgColor: 'rgba(245, 158, 11, 0.15)', route: '/search' },
   ];
 
   const spaceCards = [
-    { icon: 'star', label: '灵感碎片', count: statsData.ideasCount, color: '#8B5CF6', highlight: true },
-    { icon: 'book-open', label: '笔记', count: statsData.notesCount, color: '#3B82F6' },
-    { icon: 'check-circle', label: '待办', count: `${statsData.completedTodosCount}/${statsData.todosCount}`, color: '#10B981' },
-    { icon: 'calendar', label: '星浮日历', color: '#F59E0B' },
+    { icon: 'star', label: '灵感碎片', count: statsData.ideasCount, color: '#8B5CF6', highlight: true, route: '/ideas' },
+    { icon: 'book-open', label: '笔记', count: statsData.notesCount, color: '#3B82F6', route: '/notes' },
+    { icon: 'check-circle', label: '待办', count: `${statsData.completedTodosCount}/${statsData.todosCount}`, color: '#10B981', route: '/todos' },
+    { icon: 'calendar', label: '星浮日历', color: '#F59E0B', route: '/calendar' },
   ];
 
   return (
@@ -229,6 +231,7 @@ export default function HomeScreen() {
               key={index}
               style={[styles.quickAction, { backgroundColor: action.bgColor }]}
               activeOpacity={0.7}
+              onPress={() => router.push(action.route)}
             >
               <View style={[styles.quickActionIcon, { backgroundColor: action.color }]}>
                 <Feather name={action.icon as any} size={20} color="#FFF" />
@@ -254,6 +257,7 @@ export default function HomeScreen() {
               borderWidth: 2,
             }]}
             activeOpacity={0.8}
+            onPress={() => router.push('/ideas')}
           >
             <View style={styles.inspirationCardContent}>
               <View style={styles.inspirationCardLeft}>
@@ -278,6 +282,7 @@ export default function HomeScreen() {
                 key={index}
                 style={[styles.smallCard, { backgroundColor: colors.surface }]}
                 activeOpacity={0.8}
+                onPress={() => router.push(card.route)}
               >
                 <View style={[styles.smallCardIcon, { backgroundColor: card.color + '20' }]}>
                   <Feather name={card.icon as any} size={18} color={card.color} />
@@ -297,17 +302,17 @@ export default function HomeScreen() {
 
         {/* 底部工具栏 */}
         <View style={styles.bottomToolbar}>
-          <TouchableOpacity style={styles.toolItem}>
+          <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/inventory')}>
             <Feather name="grid" size={22} color={colors.muted} />
             <Text style={[styles.toolLabel, { color: colors.muted }]}>背包</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.toolItem}>
+          <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/trash')}>
             <Feather name="trash-2" size={22} color={colors.muted} />
             <Text style={[styles.toolLabel, { color: colors.muted }]}>回收站</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.toolItem}>
+          <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/lock')}>
             <Feather name="lock" size={22} color={colors.muted} />
             <Text style={[styles.toolLabel, { color: colors.muted }]}>隐私锁</Text>
           </TouchableOpacity>
