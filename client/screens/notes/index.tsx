@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '@/hooks/useXingfu';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { notes, Note } from '@/utils/storage';
 import { EMOTIONS, MATERIALS } from '@/utils/theme';
 import { triggerDrop } from '@/utils/inventory';
@@ -83,6 +84,7 @@ const NoteCard: React.FC<NoteCardProps> = ({ note, onPress }) => {
 export default function NotesScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useSafeRouter();
 
   const [notesList, setNotesList] = useState<Note[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -208,7 +210,7 @@ export default function NotesScreen() {
 
       {/* 头部 */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>笔记</Text>

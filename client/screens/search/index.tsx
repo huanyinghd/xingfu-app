@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useXingfu';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { search, Idea, Note, Todo } from '@/utils/storage';
 
 type TabType = 'all' | 'ideas' | 'notes' | 'todos';
@@ -18,6 +19,7 @@ type TabType = 'all' | 'ideas' | 'notes' | 'todos';
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useSafeRouter();
 
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<TabType>('all');
@@ -109,7 +111,7 @@ export default function SearchScreen() {
 
       {/* 头部 */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>搜索</Text>

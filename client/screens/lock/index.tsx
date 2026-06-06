@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useTheme } from '@/hooks/useXingfu';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { lock } from '@/utils/storage';
 
 type LockMode = 'locked' | 'setup' | 'verify' | 'disabled';
@@ -20,6 +21,7 @@ type LockMode = 'locked' | 'setup' | 'verify' | 'disabled';
 export default function LockScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useSafeRouter();
 
   const [mode, setMode] = useState<LockMode>('locked');
   const [pin, setPin] = useState('');
@@ -294,7 +296,7 @@ export default function LockScreen() {
         />
 
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <Feather name="arrow-left" size={24} color={colors.foreground} />
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>隐私锁</Text>
@@ -403,7 +405,7 @@ export default function LockScreen() {
       />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>隐私锁</Text>

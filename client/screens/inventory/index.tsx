@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useXingfu';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { getInventory, getBuildings, getInventory as fetchInventoryData } from '@/utils/inventory';
 import type { Inventory, Material as MaterialType, Building } from '@/utils/storage';
 
@@ -81,6 +82,7 @@ const RARITY_COLORS: Record<string, string> = {
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useSafeRouter();
 
   const [inventory, setInventory] = useState<Record<string, number>>({});
   const [buildings, setBuildings] = useState<Building[]>([]);
@@ -181,7 +183,7 @@ export default function InventoryScreen() {
 
       {/* 头部 */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>星浮背包</Text>

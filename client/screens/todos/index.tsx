@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useXingfu';
+import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { todos, Todo } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
 import { getRandomAffirmation } from '@/utils/rewards';
@@ -135,6 +136,7 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
 export default function TodoScreen() {
   const insets = useSafeAreaInsets();
   const { isDark, colors } = useTheme();
+  const router = useSafeRouter();
 
   const [todosList, setTodosList] = useState<Todo[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -241,7 +243,7 @@ export default function TodoScreen() {
 
       {/* 头部 */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>待办</Text>

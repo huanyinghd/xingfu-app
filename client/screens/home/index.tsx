@@ -8,6 +8,8 @@ import {
   Dimensions,
   Animated,
   Easing,
+  Image,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -77,112 +79,26 @@ const Star: React.FC<StarProps> = ({ x, y, size, opacity, delay }) => {
   );
 };
 
-const ShootingStar: React.FC = () => {
-  const [position] = useState(new Animated.ValueXY());
-  const [opacity] = useState(new Animated.Value(0));
-  const [scale] = useState(new Animated.Value(1));
-
-  useEffect(() => {
-    const runAnimation = () => {
-      // 从左下角开始，向右上方弧形划过
-      position.setValue({ x: -150, y: SCREEN_HEIGHT * 0.8 });
-      opacity.setValue(1);
-      scale.setValue(1);
-
-      Animated.parallel([
-        // 从左下向右上的弧形轨迹
-        Animated.sequence([
-          Animated.timing(position.x, {
-            toValue: SCREEN_WIDTH * 0.3,
-            duration: 800,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(position.x, {
-            toValue: SCREEN_WIDTH + 150,
-            duration: 1200,
-            easing: Easing.in(Easing.quad),
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.sequence([
-          Animated.timing(position.y, {
-            toValue: SCREEN_HEIGHT * 0.2,
-            duration: 800,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(position.y, {
-            toValue: -100,
-            duration: 1200,
-            easing: Easing.in(Easing.quad),
-            useNativeDriver: true,
-          }),
-        ]),
-        // 渐变消失
-        Animated.sequence([
-          Animated.timing(opacity, {
-            toValue: 1,
-            duration: 500,
-            useNativeDriver: true,
-          }),
-          Animated.timing(opacity, {
-            toValue: 0,
-            duration: 1500,
-            useNativeDriver: true,
-          }),
-        ]),
-        // 缩放渐变
-        Animated.sequence([
-          Animated.timing(scale, {
-            toValue: 1.2,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-          Animated.timing(scale, {
-            toValue: 0.5,
-            duration: 1200,
-            useNativeDriver: true,
-          }),
-        ]),
-      ]).start(() => {
-        setTimeout(runAnimation, Math.random() * 5000 + 3000);
-      });
-    };
-
-    const timeout = setTimeout(runAnimation, 2000);
-    return () => clearTimeout(timeout);
-  }, [position, opacity, scale]);
-
-  return (
-    <Animated.View
-      style={[
-        styles.shootingStarContainer,
-        {
-          transform: [
-            { translateX: position.x },
-            { translateY: position.y },
-            { scale },
-          ],
-          opacity,
-        },
-      ]}
-    >
-      {/* 流星主体 - 带渐变的尾巴 */}
-      <LinearGradient
-        colors={[
-          'rgba(255, 255, 255, 0)',
-          'rgba(255, 200, 100, 0.3)',
-          'rgba(255, 150, 50, 0.6)',
-          'rgba(255, 255, 255, 1)',
-        ]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={styles.shootingStarGradient}
-      />
-    </Animated.View>
-  );
-};
+// 磨砂玻璃按钮组件
+const FrostedButton: React.FC<{
+  icon: string;
+  label: string;
+  color: string;
+  onPress: () => void;
+}> = ({ icon, label, color, onPress }) => (
+  <TouchableOpacity
+    style={styles.frostedButton}
+    activeOpacity={0.7}
+    onPress={onPress}
+  >
+    <View style={styles.frostedButtonContent}>
+      <View style={[styles.frostedIconContainer, { backgroundColor: color + '30' }]}>
+        <Feather name={icon as any} size={24} color={color} />
+      </View>
+      <Text style={styles.frostedButtonLabel}>{label}</Text>
+    </View>
+  </TouchableOpacity>
+);
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -214,18 +130,18 @@ export default function HomeScreen() {
 
   const badge = getBadgeLevel(streak);
 
+  // 快捷操作
   const quickActions = [
-    { icon: 'zap', label: '记灵感', color: '#8B5CF6', bgColor: 'rgba(139, 92, 246, 0.15)', route: '/ideas' },
-    { icon: 'edit-3', label: '写笔记', color: '#3B82F6', bgColor: 'rgba(59, 130, 246, 0.15)', route: '/notes' },
-    { icon: 'check-square', label: '加待办', color: '#10B981', bgColor: 'rgba(16, 185, 129, 0.15)', route: '/todos' },
-    { icon: 'search', label: '搜索', color: '#F59E0B', bgColor: 'rgba(245, 158, 11, 0.15)', route: '/search' },
+    { icon: 'star', label: '我的灵感', color: '#8B5CF6', route: '/ideas' },
+    { icon: 'edit-3', label: '笔记', color: '#3B82F6', route: '/notes' },
+    { icon: 'check-square', label: '待办', color: '#10B981', route: '/todos' },
   ];
 
+  // 灵感空间卡片
   const spaceCards = [
-    { icon: 'star', label: '灵感碎片', count: statsData.ideasCount, color: '#8B5CF6', highlight: true, route: '/ideas' },
     { icon: 'book-open', label: '笔记', count: statsData.notesCount, color: '#3B82F6', route: '/notes' },
     { icon: 'check-circle', label: '待办', count: `${statsData.completedTodosCount}/${statsData.todosCount}`, color: '#10B981', route: '/todos' },
-    { icon: 'calendar', label: '星浮日历', color: '#F59E0B', route: '/calendar' },
+    { icon: 'calendar', label: '日历', color: '#F59E0B', route: '/calendar' },
   ];
 
   return (
@@ -243,16 +159,6 @@ export default function HomeScreen() {
         <Star key={star.id} {...star} />
       ))}
 
-      {/* 流星（夜间） */}
-      {isDark && <ShootingStar />}
-
-      {/* 太阳图标（日间） */}
-      {!isDark && (
-        <View style={styles.sunContainer}>
-          <Text style={styles.sunEmoji}>☀️</Text>
-        </View>
-      )}
-
       <ScrollView 
         style={styles.scrollView}
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 100 }}
@@ -262,7 +168,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={[styles.greeting, { color: colors.foreground }]}>
-              {greeting.icon} {greeting.text}
+              {greeting.text}
             </Text>
             <Text style={[styles.subtitle, { color: colors.muted }]}>
               {dayjs().format('YYYY年MM月DD日')}
@@ -288,32 +194,8 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* 快捷操作 */}
-        <View style={styles.quickActions}>
-          {quickActions.map((action, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.quickAction, { backgroundColor: action.bgColor }]}
-              activeOpacity={0.7}
-              onPress={() => router.push(action.route)}
-            >
-              <View style={[styles.quickActionIcon, { backgroundColor: action.color }]}>
-                <Feather name={action.icon as any} size={20} color="#FFF" />
-              </View>
-              <Text style={[styles.quickActionLabel, { color: colors.foreground }]}>
-                {action.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* 灵感空间 */}
+        {/* 捕捉灵感 - 大卡片 */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            灵感空间
-          </Text>
-          
-          {/* 全宽灵感卡片 */}
           <TouchableOpacity 
             style={[styles.inspirationCard, { 
               backgroundColor: colors.surface,
@@ -329,19 +211,62 @@ export default function HomeScreen() {
               </View>
               <View style={styles.inspirationCardRight}>
                 <Text style={[styles.inspirationTitle, { color: colors.foreground }]}>
-                  灵感碎片
+                  捕捉灵感
                 </Text>
                 <Text style={[styles.inspirationDesc, { color: colors.muted }]}>
-                  捕捉一闪而过的想法
+                  记录一闪而过的想法 ({statsData.ideasCount})
                 </Text>
               </View>
               <Text style={styles.inspirationArrow}>→</Text>
             </View>
           </TouchableOpacity>
+        </View>
 
-          {/* 次要卡片网格 */}
+        {/* 磨砂玻璃快捷操作 */}
+        <View style={styles.frostedActions}>
+          <FrostedButton 
+            icon="star" 
+            label="我的灵感" 
+            color="#8B5CF6" 
+            onPress={() => router.push('/ideas')} 
+          />
+          <FrostedButton 
+            icon="edit-3" 
+            label="笔记" 
+            color="#3B82F6" 
+            onPress={() => router.push('/notes')} 
+          />
+          <FrostedButton 
+            icon="check-square" 
+            label="待办" 
+            color="#10B981" 
+            onPress={() => router.push('/todos')} 
+          />
+        </View>
+
+        {/* 我的灵感世界 - 新增模块 */}
+        <View style={styles.section}>
+          <TouchableOpacity 
+            style={[styles.worldCard, { backgroundColor: colors.surface }]}
+            activeOpacity={0.8}
+            onPress={() => router.push('/world')}
+          >
+            <Image 
+              source={require('@/assets/xiaofangzi.png')} 
+              style={styles.worldImage}
+              resizeMode="cover"
+            />
+            <View style={styles.worldOverlay}>
+              <Text style={styles.worldTitle}>我的灵感世界</Text>
+              <Text style={styles.worldSubtitle}>探索你创造的灵感天地</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* 次要卡片网格 */}
+        <View style={styles.section}>
           <View style={styles.cardGrid}>
-            {spaceCards.slice(1).map((card, index) => (
+            {spaceCards.map((card, index) => (
               <TouchableOpacity
                 key={index}
                 style={[styles.smallCard, { backgroundColor: colors.surface }]}
@@ -367,7 +292,7 @@ export default function HomeScreen() {
         {/* 底部工具栏 */}
         <View style={styles.bottomToolbar}>
           <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/inventory')}>
-            <Feather name="grid" size={22} color={colors.muted} />
+            <Image source={require('@/assets/beibao.jpeg')} style={styles.toolIcon} />
             <Text style={[styles.toolLabel, { color: colors.muted }]}>背包</Text>
           </TouchableOpacity>
           
@@ -397,25 +322,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
-  },
-  shootingStarContainer: {
-    position: 'absolute',
-    width: 150,
-    height: 4,
-    overflow: 'hidden',
-    borderRadius: 2,
-  },
-  shootingStarGradient: {
-    width: 150,
-    height: 4,
-    borderRadius: 2,
-  },
-  shootingStar: {
-    position: 'absolute',
-    width: 100,
-    height: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    transform: [{ rotate: '-35deg' }],
   },
   sunContainer: {
     position: 'absolute',
@@ -487,45 +393,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  quickActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    marginBottom: 24,
-  },
-  quickAction: {
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    flex: 1,
-    marginHorizontal: 4,
-  },
-  quickActionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  quickActionLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
   section: {
     paddingHorizontal: 20,
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 16,
+    marginBottom: 20,
   },
   inspirationCard: {
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 12,
+    borderRadius: 24,
+    padding: 24,
     shadowColor: '#8B5CF6',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -537,22 +411,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   inspirationCardLeft: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: 'rgba(139, 92, 246, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
   },
   inspirationEmoji: {
-    fontSize: 24,
+    fontSize: 28,
   },
   inspirationCardRight: {
     flex: 1,
   },
   inspirationTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 4,
   },
@@ -560,8 +434,81 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   inspirationArrow: {
-    fontSize: 20,
+    fontSize: 24,
     color: '#8B5CF6',
+  },
+  frostedActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingHorizontal: 20,
+    marginBottom: 24,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 12,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  frostedButton: {
+    flex: 1,
+    marginHorizontal: 6,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    overflow: 'hidden',
+  },
+  frostedButtonContent: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+  },
+  frostedIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  frostedButtonLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#333',
+  },
+  worldCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  worldImage: {
+    width: '100%',
+    height: 160,
+  },
+  worldOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 16,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  worldTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  worldSubtitle: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+    marginTop: 2,
   },
   cardGrid: {
     flexDirection: 'row',
@@ -607,6 +554,11 @@ const styles = StyleSheet.create({
   },
   toolItem: {
     alignItems: 'center',
+  },
+  toolIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
   },
   toolLabel: {
     fontSize: 12,
