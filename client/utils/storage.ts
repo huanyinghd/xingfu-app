@@ -207,13 +207,13 @@ export const ideas = {
     return data?.filter(i => !i.deletedAt) || [];
   },
 
-  async create(content: string, shape: Idea['shape'] = 'rectangle'): Promise<Idea> {
+  async create(content: string, shape: Idea['shape'] = 'rectangle', position?: { x: number; y: number }): Promise<Idea> {
     const all = await this.getAll();
     const idea: Idea = {
       id: generateId(),
       content,
       shape,
-      position: {
+      position: position || {
         x: Math.random() * 60 + 10,
         y: Math.random() * 40 + 10,
       },
