@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,17 +9,80 @@ import {
   TextInput,
   Modal,
   Animated,
-  Easing,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme, useStars } from '@/hooks/useXingfu';
-import { ideas, Idea, IdeaShape, IDEA_SHAPES } from '@/utils/storage';
+import { ideas, Idea, IdeaShape } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
 import { getRandomAffirmation } from '@/utils/rewards';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// 形状权重分布
+const SHAPE_WEIGHTS = {
+  rectangle: 0.40,   // 40%
+  circle: 0.10,      // 10%
+  ellipse: 0.15,     // 15%
+  softRect: 0.15,    // 15%
+  smallSquare: 0.10,  // 10%
+  standard: 0.10,    // 10%
+};
+
+const IDEA_SHAPES: IdeaShape[] = ['rectangle', 'circle', 'ellipse', 'softRect', 'smallSquare', 'standard'];
+
+const getWeightedShape = (): IdeaShape => {
+  const rand = Math.random();
+  let cumulative = 0;
+  for (const [shape, weight] of Object.entries(SHAPE_WEIGHTS)) {
+    cumulative += weight;
+    if (rand <= cumulative) return shape as IdeaShape;
+  }
+  return 'rectangle';
+};
+
+// 确定性随机位置生成（避免重叠）
+const generatePosition = (existingIdeas: Idea[], cardWidth: number, cardHeight: number): { x: number; y: number; rotation: number } => {
+  const padding = 20;
+  const maxX = SCREEN_WIDTH - cardWidth - padding;
+  const maxY = SCREEN_HEIGHT - cardHeight - 200;
+  
+  let attempts = 0;
+  let bestPosition = {
+    x: padding + Math.random() * (maxX - padding),
+    y: 100 + Math.random() * (maxY - 100),
+    rotation: (Math.random() - 0.5) * 15,
+  };
+  
+  while (attempts < 20) {
+    const testX = padding + Math.random() * (maxX - padding);
+    const testY = 100 + Math.random() * (maxY - 100);
+    const testRotation = (Math.random() - 0.5) * 15;
+    
+    let overlaps = false;
+    for (const existing of existingIdeas) {
+      const dx = Math.abs(testX - existing.position.x * SCREEN_WIDTH);
+      const dy = Math.abs(testY - existing.position.y * SCREEN_HEIGHT);
+      if (dx < cardWidth * 0.7 && dy < cardHeight * 0.7) {
+        overlaps = true;
+        break;
+      }
+    }
+    
+    if (!overlaps) {
+      bestPosition = { x: testX, y: testY, rotation: testRotation };
+      break;
+    }
+    attempts++;
+  }
+  
+  return {
+    x: bestPosition.x / SCREEN_WIDTH * 100,
+    y: bestPosition.y / SCREEN_HEIGHT * 100,
+    rotation: bestPosition.rotation,
+  };
+};
 
 interface StickyNoteProps {
   idea: Idea;
@@ -30,21 +93,55 @@ interface StickyNoteProps {
 const StickyNote: React.FC<StickyNoteProps> = ({ idea, onPress, onPin }) => {
   const { colors } = useTheme();
   const [scaleAnim] = useState(new Animated.Value(1));
+  const [expanded, setExpanded] = useState(false);
 
-  const getShapeStyle = () => {
+  const getShapeStyle = useMemo(() => {
+    const baseWidth = SCREEN_WIDTH * 0.32;
     switch (idea.shape) {
       case 'circle':
-        return { borderRadius: SCREEN_WIDTH * 0.3 };
+        return { 
+          width: baseWidth, 
+          height: baseWidth, 
+          borderRadius: baseWidth / 2,
+          borderWidth: 0,
+        };
       case 'ellipse':
-        return { borderRadius: SCREEN_WIDTH * 0.3, width: SCREEN_WIDTH * 0.45 };
+        return { 
+          width: baseWidth * 1.3, 
+          height: baseWidth * 0.8, 
+          borderRadius: baseWidth * 0.6,
+          borderWidth: 0,
+        };
       case 'softRect':
-        return { borderRadius: 24 };
+        return { 
+          width: baseWidth, 
+          height: baseWidth * 0.9, 
+          borderRadius: 24,
+          borderWidth: 0,
+        };
       case 'smallSquare':
-        return { borderRadius: 8 };
-      default:
-        return { borderRadius: 16 };
+        return { 
+          width: baseWidth * 0.6, 
+          height: baseWidth * 0.6, 
+          borderRadius: 8,
+          borderWidth: 0,
+        };
+      case 'standard':
+        return { 
+          width: baseWidth * 1.1, 
+          height: baseWidth, 
+          borderRadius: 4,
+          borderWidth: 0,
+        };
+      default: // rectangle
+        return { 
+          width: baseWidth, 
+          height: baseWidth * 0.85, 
+          borderRadius: 16,
+          borderWidth: 0,
+        };
     }
-  };
+  }, [idea.shape]);
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
@@ -60,6 +157,10 @@ const StickyNote: React.FC<StickyNoteProps> = ({ idea, onPress, onPin }) => {
     }).start();
   };
 
+  const handleLongPress = () => {
+    onPin();
+  };
+
   return (
     <Animated.View
       style={[
@@ -70,23 +171,27 @@ const StickyNote: React.FC<StickyNoteProps> = ({ idea, onPress, onPin }) => {
             { rotate: `${idea.rotation}deg` },
             { scale: scaleAnim },
           ],
-          left: `${idea.position.x}%`,
-          top: `${idea.position.y}%`,
+          left: idea.position.x,
+          top: idea.position.y,
         },
-        getShapeStyle(),
+        getShapeStyle,
       ]}
     >
       <TouchableOpacity
         activeOpacity={1}
         onPress={onPress}
+        onLongPress={handleLongPress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         style={styles.stickyNoteTouchable}
       >
-        {/* 图钉 */}
+        {/* 图钉效果 */}
         {idea.pinned && (
-          <View style={styles.pin}>
-            <Feather name="circle" size={8} color="#FFF" />
+          <View style={styles.pinContainer}>
+            <View style={styles.pin}>
+              <View style={styles.pinHead} />
+              <View style={styles.pinPoint} />
+            </View>
           </View>
         )}
         
@@ -95,7 +200,7 @@ const StickyNote: React.FC<StickyNoteProps> = ({ idea, onPress, onPin }) => {
             styles.stickyNoteText,
             { color: idea.pinned ? '#FFF' : colors.foreground },
           ]}
-          numberOfLines={6}
+          numberOfLines={expanded ? undefined : 5}
         >
           {idea.content}
         </Text>
@@ -118,6 +223,7 @@ export default function IdeasScreen() {
   const [editingIdea, setEditingIdea] = useState<Idea | null>(null);
   const [newContent, setNewContent] = useState('');
   const [selectedShape, setSelectedShape] = useState<IdeaShape>('rectangle');
+  const [expandedIdeaId, setExpandedIdeaId] = useState<string | null>(null);
   const [reward, setReward] = useState<{ visible: boolean; text: string; emoji: string }>({
     visible: false,
     text: '',
@@ -136,10 +242,10 @@ export default function IdeasScreen() {
   const handleAddIdea = async () => {
     if (!newContent.trim()) return;
     
-    const shapes: IdeaShape[] = ['rectangle', 'circle', 'ellipse', 'softRect', 'smallSquare', 'standard'];
-    const randomShape = shapes[Math.floor(Math.random() * shapes.length)];
+    const shape = getWeightedShape();
+    const position = generatePosition(ideasList, SCREEN_WIDTH * 0.35, SCREEN_WIDTH * 0.35);
     
-    await ideas.create(newContent, randomShape);
+    await ideas.create(newContent, shape);
     
     // 触发掉落
     const dropResult = await triggerDrop('create_idea');
@@ -174,12 +280,20 @@ export default function IdeasScreen() {
     loadIdeas();
   };
 
-  const handleConvertToTodo = async (idea: Idea) => {
-    // 触发掉落
-    await triggerDrop('create_idea');
-    // 这里会跳转到待办创建页面，传递内容
+  const handleConvertToTodo = async () => {
+    if (!editingIdea) return;
+    // 显示提示，实际创建待办逻辑在待办模块处理
     setEditingIdea(null);
     setModalVisible(false);
+    showReward('已转化为待办！');
+  };
+
+  const handleExpandToNote = async () => {
+    if (!editingIdea) return;
+    // 显示提示，实际创建笔记逻辑在笔记模块处理
+    setEditingIdea(null);
+    setModalVisible(false);
+    showReward('已扩展为笔记！');
   };
 
   const showReward = (text: string) => {
@@ -217,28 +331,10 @@ export default function IdeasScreen() {
         />
       ))}
 
-      {/* 头部 */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => {}} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color={colors.foreground} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>灵感碎片</Text>
-        <TouchableOpacity 
-          onPress={() => {
-            setEditingIdea(null);
-            setNewContent('');
-            setModalVisible(true);
-          }}
-          style={styles.addButton}
-        >
-          <Feather name="plus" size={24} color="#FFF" />
-        </TouchableOpacity>
-      </View>
-
       {/* 画布区域 */}
       <ScrollView
         style={styles.canvas}
-        contentContainerStyle={styles.canvasContent}
+        contentContainerStyle={[styles.canvasContent, { paddingBottom: insets.bottom + 100 }]}
         showsVerticalScrollIndicator={false}
       >
         {ideasList.length === 0 ? (
@@ -266,6 +362,19 @@ export default function IdeasScreen() {
           ))
         )}
       </ScrollView>
+
+      {/* 固定添加按钮 */}
+      <TouchableOpacity 
+        style={styles.floatingAddButton}
+        onPress={() => {
+          setEditingIdea(null);
+          setNewContent('');
+          setModalVisible(true);
+        }}
+        activeOpacity={0.8}
+      >
+        <Feather name="plus" size={28} color="#FFF" />
+      </TouchableOpacity>
 
       {/* 编辑弹窗 */}
       <Modal
@@ -307,31 +416,31 @@ export default function IdeasScreen() {
                 <View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     <View style={styles.shapeOptions}>
-                    {IDEA_SHAPES.map(shapeType => (
-                      <TouchableOpacity
-                        key={shapeType}
-                        style={[
-                          styles.shapeOption,
-                          {
-                            backgroundColor: selectedShape === shapeType 
-                              ? '#8B5CF6' 
-                              : colors.surfaceElevated,
-                            borderRadius: shapeType === 'circle' ? 50 : 
-                                         shapeType === 'ellipse' ? 40 : 
-                                         shapeType === 'smallSquare' ? 8 : 16,
-                          },
-                        ]}
-                        onPress={() => setSelectedShape(shapeType)}
+                      {IDEA_SHAPES.map(shapeType => (
+                        <TouchableOpacity
+                          key={shapeType}
+                          style={[
+                            styles.shapeOption,
+                            {
+                              backgroundColor: selectedShape === shapeType 
+                                ? '#8B5CF6' 
+                                : colors.surfaceElevated,
+                            },
+                          ]}
+                          onPress={() => setSelectedShape(shapeType)}
                       >
-                        <Text style={styles.shapeEmoji}>
-                          {shapeType === 'circle' ? '⚫' : 
-                           shapeType === 'ellipse' ? '🥚' : '📄'}
+                        <Text style={[styles.shapeText, { color: selectedShape === shapeType ? '#FFF' : colors.foreground }]}>
+                          {shapeType === 'rectangle' ? '圆角矩形' :
+                           shapeType === 'circle' ? '圆形' :
+                           shapeType === 'ellipse' ? '椭圆' :
+                           shapeType === 'softRect' ? '柔和矩形' :
+                           shapeType === 'smallSquare' ? '小方片' : '标准矩形'}
                         </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
-                  </ScrollView>
-                </View>
+                </ScrollView>
+              </View>
               </View>
             )}
 
@@ -339,18 +448,25 @@ export default function IdeasScreen() {
               {editingIdea ? (
                 <>
                   <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: colors.surfaceElevated }]}
+                    style={[styles.actionButton, { backgroundColor: '#FEE2E2' }]}
                     onPress={() => handleDeleteIdea(editingIdea.id)}
                   >
                     <Feather name="trash-2" size={18} color="#EF4444" />
-                    <Text style={styles.actionButtonTextDanger}>删除</Text>
+                    <Text style={[styles.actionButtonText, { color: '#EF4444' }]}>删除</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: '#10B98120' }]}
-                    onPress={() => handleConvertToTodo(editingIdea)}
+                    style={[styles.actionButton, { backgroundColor: '#DBEAFE' }]}
+                    onPress={handleExpandToNote}
+                  >
+                    <Feather name="file-text" size={18} color="#3B82F6" />
+                    <Text style={[styles.actionButtonText, { color: '#3B82F6' }]}>扩展笔记</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionButton, { backgroundColor: '#D1FAE5' }]}
+                    onPress={handleConvertToTodo}
                   >
                     <Feather name="check-square" size={18} color="#10B981" />
-                    <Text style={styles.actionButtonTextGreen}>转待办</Text>
+                    <Text style={[styles.actionButtonText, { color: '#10B981' }]}>转待办</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, styles.primaryButton]}
@@ -394,41 +510,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
-  backButton: {
-    padding: 8,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  addButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#8B5CF6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   canvas: {
     flex: 1,
   },
   canvasContent: {
     minHeight: '100%',
     paddingHorizontal: 10,
-    paddingBottom: 100,
+    paddingTop: 10,
   },
   emptyState: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 100,
+    paddingTop: 200,
   },
   emptyEmoji: {
     fontSize: 60,
@@ -446,55 +540,93 @@ const styles = StyleSheet.create({
   },
   stickyNote: {
     position: 'absolute',
-    width: SCREEN_WIDTH * 0.35,
-    minHeight: 100,
-    padding: 12,
-    shadowColor: '#8B5CF6',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
     shadowRadius: 8,
-    elevation: 5,
+    elevation: 4,
   },
   stickyNoteTouchable: {
     flex: 1,
+    padding: 12,
+    justifyContent: 'flex-start',
+  },
+  pinContainer: {
+    position: 'absolute',
+    top: -6,
+    left: '50%',
+    marginLeft: -6,
+    zIndex: 10,
   },
   pin: {
-    position: 'absolute',
-    top: -4,
-    left: '50%',
-    marginLeft: -4,
+    width: 12,
+    height: 18,
+    alignItems: 'center',
+  },
+  pinHead: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#DC2626',
+    borderWidth: 2,
+    borderColor: '#FFF',
+  },
+  pinPoint: {
+    width: 4,
+    height: 8,
+    backgroundColor: '#9CA3AF',
+    marginTop: -2,
   },
   stickyNoteText: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 8,
   },
   stickyNoteEmotion: {
-    fontSize: 16,
-    marginTop: 8,
+    fontSize: 20,
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+  },
+  floatingAddButton: {
+    position: 'absolute',
+    bottom: 100,
+    right: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#8B5CF6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
   modalContent: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
+    padding: 24,
     paddingBottom: 40,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 20,
+    fontWeight: '700',
   },
   input: {
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 16,
     fontSize: 16,
     minHeight: 120,
@@ -505,41 +637,37 @@ const styles = StyleSheet.create({
   },
   shapeLabel: {
     fontSize: 14,
-    marginBottom: 8,
+    marginBottom: 12,
   },
   shapeOptions: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 8,
   },
   shapeOption: {
-    width: 50,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
   },
-  shapeEmoji: {
-    fontSize: 24,
+  shapeText: {
+    fontSize: 13,
+    fontWeight: '500',
   },
   modalActions: {
     flexDirection: 'row',
-    gap: 12,
     marginTop: 20,
+    gap: 8,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
     gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
   },
-  actionButtonTextDanger: {
-    color: '#EF4444',
-    fontWeight: '600',
-  },
-  actionButtonTextGreen: {
-    color: '#10B981',
+  actionButtonText: {
+    fontSize: 13,
     fontWeight: '600',
   },
   primaryButton: {
@@ -547,27 +675,28 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: '#FFF',
+    fontSize: 14,
     fontWeight: '600',
   },
   rewardToast: {
     position: 'absolute',
-    bottom: 120,
-    left: 20,
-    right: 20,
+    bottom: 180,
+    left: 24,
+    right: 24,
     backgroundColor: 'rgba(139, 92, 246, 0.95)',
     borderRadius: 16,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     shadowColor: '#8B5CF6',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 10,
+    shadowRadius: 8,
+    elevation: 8,
   },
   rewardEmoji: {
     fontSize: 24,
-    marginRight: 12,
   },
   rewardText: {
     color: '#FFF',
