@@ -130,27 +130,27 @@ export default function HomeScreen() {
 
   const badge = getBadgeLevel(streak);
 
-  // 快捷操作
+  // 快捷操作 - 原木奶油风配色
   const quickActions = [
-    { icon: 'star', label: '我的灵感', color: '#8B5CF6', route: '/ideas' },
-    { icon: 'edit-3', label: '笔记', color: '#3B82F6', route: '/notes' },
-    { icon: 'check-square', label: '待办', color: '#10B981', route: '/todos' },
+    { icon: 'star', label: '我的灵感', color: '#D4A574', route: '/ideas' },  // 原木色
+    { icon: 'edit-3', label: '笔记', color: '#8FB996', route: '/notes' },    // 自然绿
+    { icon: 'check-square', label: '待办', color: '#B8C5D6', route: '/todos' }, // 浅蓝灰
   ];
 
-  // 灵感空间卡片
+  // 灵感空间卡片 - 原木奶油风配色
   const spaceCards = [
-    { icon: 'book-open', label: '笔记', count: statsData.notesCount, color: '#3B82F6', route: '/notes' },
-    { icon: 'check-circle', label: '待办', count: `${statsData.completedTodosCount}/${statsData.todosCount}`, color: '#10B981', route: '/todos' },
-    { icon: 'calendar', label: '日历', color: '#F59E0B', route: '/calendar' },
+    { icon: 'book-open', label: '笔记', count: statsData.notesCount, color: '#8FB996', route: '/notes' },
+    { icon: 'check-circle', label: '待办', count: `${statsData.completedTodosCount}/${statsData.todosCount}`, color: '#D4A574', route: '/todos' },
+    { icon: 'calendar', label: '日历', color: '#E8B87A', route: '/calendar' },
   ];
 
   return (
     <View style={styles.container}>
-      {/* 背景 */}
+      {/* 背景 - 清新原木奶油风 */}
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
-          : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
+          ? ['#2C2418', '#3D3224', '#2C2418']  // 夜间：深木色
+          : ['#FAF5EF', '#F5F0E8', '#FAF5EF']}  // 白天：奶油色
         style={StyleSheet.absoluteFill}
       />
 
@@ -199,7 +199,7 @@ export default function HomeScreen() {
           <TouchableOpacity 
             style={[styles.inspirationCard, { 
               backgroundColor: colors.surface,
-              borderColor: '#8B5CF6',
+              borderColor: '#D4A574',  // 原木色边框
               borderWidth: 2,
             }]}
             activeOpacity={0.8}
@@ -217,29 +217,29 @@ export default function HomeScreen() {
                   记录一闪而过的想法 ({statsData.ideasCount})
                 </Text>
               </View>
-              <Text style={styles.inspirationArrow}>→</Text>
+              <Text style={[styles.inspirationArrow, { color: '#D4A574' }]}>→</Text>
             </View>
           </TouchableOpacity>
         </View>
 
-        {/* 磨砂玻璃快捷操作 */}
+        {/* 磨砂玻璃快捷操作 - 原木奶油风 */}
         <View style={styles.frostedActions}>
           <FrostedButton 
             icon="star" 
             label="我的灵感" 
-            color="#8B5CF6" 
+            color="#D4A574" 
             onPress={() => router.push('/ideas')} 
           />
           <FrostedButton 
             icon="edit-3" 
             label="笔记" 
-            color="#3B82F6" 
+            color="#8FB996" 
             onPress={() => router.push('/notes')} 
           />
           <FrostedButton 
             icon="check-square" 
             label="待办" 
-            color="#10B981" 
+            color="#B8C5D6" 
             onPress={() => router.push('/todos')} 
           />
         </View>
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    shadowColor: '#8B5CF6',
+    shadowColor: '#D4A574',  // 原木色阴影
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     marginVertical: 16,
     padding: 16,
     borderRadius: 16,
-    shadowColor: '#8B5CF6',
+    shadowColor: '#8B7355',  // 温暖棕色阴影
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   inspirationCard: {
     borderRadius: 24,
     padding: 24,
-    shadowColor: '#8B5CF6',
+    shadowColor: '#8B7355',  // 温暖棕色阴影
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: 'rgba(139, 92, 246, 0.2)',
+    backgroundColor: 'rgba(212, 165, 116, 0.2)',  // 原木色半透明
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   },
   inspirationArrow: {
     fontSize: 24,
-    color: '#8B5CF6',
+    color: '#D4A574',  // 原木色
   },
   frostedActions: {
     flexDirection: 'row',
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: '#8B7355',  // 温暖棕色阴影
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
         shadowRadius: 12,
@@ -458,7 +458,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 6,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: 'rgba(255, 252, 245, 0.9)',  // 奶油色半透明
     overflow: 'hidden',
   },
   frostedButtonContent: {
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
   frostedButtonLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#333',
+    color: '#5D4E37',  // 温暖深棕
   },
   worldCard: {
     borderRadius: 20,
@@ -523,9 +523,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: '#8B7355',  // 温暖棕色阴影
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 1,
   },

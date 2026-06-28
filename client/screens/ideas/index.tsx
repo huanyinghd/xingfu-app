@@ -232,11 +232,11 @@ export default function IdeasScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 顶部渐变背景 */}
+      {/* 顶部渐变背景 - 原木奶油风 */}
       <LinearGradient
         colors={isDark 
-          ? ['#1E1B4B', '#0D1026', '#0D1026'] 
-          : ['#FFF9F0', '#FFFBF5', '#FFFBF5']}
+          ? ['#3D3224', '#2C2418', '#2C2418']  // 夜间：深木色
+          : ['#FAF5EF', '#F5F0E8', '#F5F0E8']}  // 白天：奶油色
         style={styles.headerGradient}
       >
         {/* 标题栏 */}
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: '#8B7355',  // 温暖棕色阴影
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.15,
         shadowRadius: 12,

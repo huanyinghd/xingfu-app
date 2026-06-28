@@ -145,17 +145,17 @@ export default function CalendarScreen() {
           {hasAnyActivity && (
             <View style={styles.countsContainer}>
               {dayInfo.noteCount > 0 && (
-                <Text style={[styles.countText, { color: '#3B82F6' }]}>
+                <Text style={[styles.countText, { color: '#8FB996' }]}>
                   {dayInfo.noteCount}
                 </Text>
               )}
               {dayInfo.ideaCount > 0 && (
-                <Text style={[styles.countText, { color: '#8B5CF6' }]}>
+                <Text style={[styles.countText, { color: '#D4A574' }]}>
                   {dayInfo.ideaCount}
                 </Text>
               )}
               {dayInfo.todoCount > 0 && (
-                <Text style={[styles.countText, { color: '#10B981' }]}>
+                <Text style={[styles.countText, { color: '#B8C5D6' }]}>
                   {dayInfo.todoCount}
                 </Text>
               )}
@@ -189,7 +189,7 @@ export default function CalendarScreen() {
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>日历</Text>
         <TouchableOpacity onPress={goToToday} style={styles.todayButton}>
-          <Text style={[styles.todayText, { color: '#8B5CF6' }]}>今天</Text>
+          <Text style={[styles.todayText, { color: '#D4A574' }]}>今天</Text>
         </TouchableOpacity>
       </View>
 
@@ -236,13 +236,13 @@ export default function CalendarScreen() {
         {/* 图例 */}
         <View style={styles.legend}>
           <View style={styles.legendItem}>
-            <Text style={[styles.legendText, { color: '#3B82F6' }]}>笔记</Text>
+            <Text style={[styles.legendText, { color: '#8FB996' }]}>笔记</Text>
           </View>
           <View style={styles.legendItem}>
-            <Text style={[styles.legendText, { color: '#8B5CF6' }]}>灵感</Text>
+            <Text style={[styles.legendText, { color: '#D4A574' }]}>灵感</Text>
           </View>
           <View style={styles.legendItem}>
-            <Text style={[styles.legendText, { color: '#10B981' }]}>待办</Text>
+            <Text style={[styles.legendText, { color: '#B8C5D6' }]}>待办</Text>
           </View>
         </View>
 
@@ -254,17 +254,17 @@ export default function CalendarScreen() {
           <View style={styles.statsGrid}>
             <View style={[styles.statCard, { backgroundColor: colors.surface }]}>
               <Text style={styles.statEmoji}>📝</Text>
-              <Text style={[styles.statNumber, { color: '#3B82F6' }]}>{monthStats.notes}</Text>
+              <Text style={[styles.statNumber, { color: '#8FB996' }]}>{monthStats.notes}</Text>
               <Text style={[styles.statLabel, { color: colors.muted }]}>篇笔记</Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface }]}>
               <Text style={styles.statEmoji}>✨</Text>
-              <Text style={[styles.statNumber, { color: '#8B5CF6' }]}>{monthStats.ideas}</Text>
+              <Text style={[styles.statNumber, { color: '#D4A574' }]}>{monthStats.ideas}</Text>
               <Text style={[styles.statLabel, { color: colors.muted }]}>条灵感</Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface }]}>
               <Text style={styles.statEmoji}>✅</Text>
-              <Text style={[styles.statNumber, { color: '#10B981' }]}>{monthStats.todos}</Text>
+              <Text style={[styles.statNumber, { color: '#B8C5D6' }]}>{monthStats.todos}</Text>
               <Text style={[styles.statLabel, { color: colors.muted }]}>个待办</Text>
             </View>
           </View>
@@ -279,7 +279,7 @@ export default function CalendarScreen() {
             <View style={styles.dayDetailContent}>
               {selectedDayActivities.noteCount > 0 && (
                 <View style={styles.dayDetailItem}>
-                  <View style={[styles.dayDetailIcon, { backgroundColor: '#3B82F620' }]}>
+                  <View style={[styles.dayDetailIcon, { backgroundColor: '#8FB99620' }]}>
                     <Text>📝</Text>
                   </View>
                   <Text style={[styles.dayDetailText, { color: colors.foreground }]}>
@@ -289,7 +289,7 @@ export default function CalendarScreen() {
               )}
               {selectedDayActivities.ideaCount > 0 && (
                 <View style={styles.dayDetailItem}>
-                  <View style={[styles.dayDetailIcon, { backgroundColor: '#8B5CF620' }]}>
+                  <View style={[styles.dayDetailIcon, { backgroundColor: '#D4A57420' }]}>
                     <Text>✨</Text>
                   </View>
                   <Text style={[styles.dayDetailText, { color: colors.foreground }]}>
@@ -299,7 +299,7 @@ export default function CalendarScreen() {
               )}
               {selectedDayActivities.todoCount > 0 && (
                 <View style={styles.dayDetailItem}>
-                  <View style={[styles.dayDetailIcon, { backgroundColor: '#10B98120' }]}>
+                  <View style={[styles.dayDetailIcon, { backgroundColor: '#B8C5D620' }]}>
                     <Text>✅</Text>
                   </View>
                   <Text style={[styles.dayDetailText, { color: colors.foreground }]}>
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     marginBottom: 20,
-    shadowColor: '#8B5CF6',
+    shadowColor: '#8B7355',  // 温暖棕色阴影
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   dayCellToday: {
-    backgroundColor: '#8B5CF6',
+    backgroundColor: '#D4A574',  // 原木色
   },
   dayText: {
     fontSize: 14,

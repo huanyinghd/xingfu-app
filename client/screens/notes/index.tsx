@@ -70,7 +70,7 @@ const NoteCard: React.FC<NoteCardProps> = ({ note, onPress }) => {
         {note.tags && note.tags.length > 0 && (
           <View style={styles.noteCardTags}>
             {note.tags.slice(0, 2).map((tag, idx) => (
-              <View key={idx} style={[styles.tag, { backgroundColor: '#8B5CF620' }]}>
+              <View key={idx} style={[styles.tag, { backgroundColor: '#D4A57420' }]}>
                 <Text style={styles.tagText}>#{tag}</Text>
               </View>
             ))}

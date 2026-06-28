@@ -54,9 +54,9 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
   const getPriorityColor = () => {
     switch (todo.priority) {
       case 'high':
-        return '#EF4444';
+        return '#D4877A';  // 柔和红
       case 'medium':
-        return '#F59E0B';
+        return '#E8B87A';  // 温暖橙
       default:
         return colors.muted;
     }
@@ -69,7 +69,7 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
           styles.todoItem,
           { 
             backgroundColor: colors.surface,
-            borderLeftColor: showPriorityBorder ? '#10B981' : 'transparent',
+            borderLeftColor: showPriorityBorder ? '#8FB996' : 'transparent',  // 自然绿
             borderLeftWidth: 4,
           },
         ]}
