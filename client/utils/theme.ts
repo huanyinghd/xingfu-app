@@ -1,40 +1,40 @@
 import { useColorScheme } from 'react-native';
 import dayjs from 'dayjs';
 
-// 日间模式颜色
+// 日间模式颜色 - 清新原木奶油风
 export const LIGHT_THEME = {
-  primary: '#8B5CF6',        // 星尘紫
-  secondary: '#3B82F6',      // 星河蓝
-  accent: '#FF9F43',         // 暖阳橙
-  background: '#FFFBF5',     // 奶油白
+  primary: '#D4A574',        // 原木色
+  secondary: '#8FB996',      // 自然绿
+  accent: '#E8B87A',         // 温暖橙
+  background: '#FAF5EF',     // 奶油底色
   surface: '#FFFFFF',         // 纯白卡片
-  surfaceElevated: '#F8F8F8', // 稍暗卡片
-  foreground: '#1F2937',      // 墨灰
-  muted: '#9CA3AF',          // 弱化灰
-  success: '#10B981',        // 新芽绿
-  warning: '#F59E0B',        // 暖橙
-  danger: '#EF4444',         // 流星红
-  border: '#E5E7EB',         // 边框
-  starColor: '#8B5CF6',      // 星星颜色
-  cardShadow: 'rgba(139, 92, 246, 0.1)', // 星尘紫阴影
+  surfaceElevated: '#F5F0E8', // 浅木色
+  foreground: '#5D4E37',      // 温暖深棕
+  muted: '#A89B8C',          // 温暖灰
+  success: '#8FB996',        // 自然绿
+  warning: '#E8B87A',        // 温暖橙
+  danger: '#D4877A',         // 柔和红
+  border: '#E8DFD4',         // 浅木边框
+  starColor: '#D4A574',      // 原木色
+  cardShadow: 'rgba(139, 115, 85, 0.1)', // 温暖棕色阴影
 };
 
-// 夜间模式颜色
+// 夜间模式颜色 - 深木色
 export const DARK_THEME = {
-  primary: '#8B5CF6',        // 星尘紫
-  secondary: '#3B82F6',      // 星河蓝
-  accent: '#F59E0B',         // 月牙金
-  background: '#0D1026',     // 深空蓝
-  surface: '#1E1B4B',        // 星云紫
-  surfaceElevated: '#2D2A5E', // 亮一些的紫色
-  foreground: '#F5F3FF',     // 月光白
-  muted: '#A5B4FC',          // 浅紫灰
-  success: '#10B981',        // 新芽绿
-  warning: '#F59E0B',        // 暖橙
-  danger: '#EF4444',         // 流星红
-  border: '#3730A3',         // 深紫边框
-  starColor: '#FFFFFF',      // 星星颜色
-  cardShadow: 'rgba(139, 92, 246, 0.3)', // 星尘紫阴影
+  primary: '#D4A574',        // 原木色
+  secondary: '#8FB996',      // 自然绿
+  accent: '#E8B87A',         // 月牙金
+  background: '#2C2418',     // 深木色
+  surface: '#3D3224',        // 稍浅木色
+  surfaceElevated: '#4A3D2E', // 更浅木色
+  foreground: '#F5F0E8',     // 奶油白
+  muted: '#A89B8C',          // 温暖灰
+  success: '#8FB996',        // 自然绿
+  warning: '#E8B87A',        // 温暖橙
+  danger: '#D4877A',         // 柔和红
+  border: '#5D4E37',         // 深木边框
+  starColor: '#F5F0E8',      // 奶油白
+  cardShadow: 'rgba(139, 115, 85, 0.3)', // 温暖棕色阴影
 };
 
 export type Theme = typeof LIGHT_THEME;
