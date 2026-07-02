@@ -73,10 +73,11 @@ const DraggableItem: React.FC<{
     }
   };
 
-  // 初始化位置
+  // 只在组件首次挂载时设置初始位置
   useEffect(() => {
     pan.setValue({ x: item.x, y: item.y });
-  }, [item.x, item.y, pan]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // PanResponder 配置 - 只处理拖放
   const panResponder = useRef(
