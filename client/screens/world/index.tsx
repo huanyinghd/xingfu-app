@@ -138,9 +138,6 @@ export default function WorldScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
   
-  // 容器位置引用
-  const [containerLayout, setContainerLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
-
   // 状态
   const [woodCount, setWoodCount] = useState(3);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -205,22 +202,16 @@ export default function WorldScreen() {
     setShowInventory(false);
   };
 
-  // 获取容器布局
-  const onContainerLayout = (event: LayoutChangeEvent) => {
-    const { x, y, width, height } = event.nativeEvent.layout;
-    setContainerLayout({ x, y, width, height });
-  };
-
-  // 点击屏幕放置物品 - 接收 x, y 参数
-  const handleScreenPress = (x: number, y: number) => {
+  // 点击屏幕放置物品 - 使用 TouchableOpacity 的 onPress 事件
+  const handleScreenPress = (event: any) => {
     if (selectedItem) {
-      // 确保在容器范围内
-      const finalX = Math.max(0, Math.min(containerLayout.width - 30, x - 15));
-      const finalY = Math.max(0, Math.min(containerLayout.height - 30, y - 15));
+      // 获取点击位置
+      const { locationX, locationY } = event.nativeEvent;
       
-      const item = inventory.find(i => i.type === selectedItem);
-      if (!item || item.count <= 0) return;
-
+      // 确保在屏幕范围内
+      const finalX = Math.max(0, Math.min(SCREEN_WIDTH - 30, locationX - 15));
+      const finalY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, locationY - 15));
+      
       const newItem: PlacedItem = {
         id: Date.now().toString(),
         type: selectedItem,
@@ -229,14 +220,11 @@ export default function WorldScreen() {
       };
 
       const newPlaced = [...placedItems, newItem];
-      const newInv = inventory.map(i => 
-        i.type === selectedItem ? { ...i, count: i.count - 1 } : i
-      ).filter(i => i.count > 0);
-
+      
+      // 无限栅栏模式：不消耗库存
       setPlacedItems(newPlaced);
-      setInventory(newInv);
       setSelectedItem(null);
-      saveData(woodCount, newInv, newPlaced);
+      saveData(woodCount, inventory, newPlaced);
     }
   };
 
@@ -285,11 +273,8 @@ export default function WorldScreen() {
         <Text style={styles.woodCount}>🪵 {woodCount}</Text>
       </TouchableOpacity>
 
-      {/* 可放置区域 - 整个屏幕，使用 onTouchEnd 获取坐标 */}
-      <View 
-        style={styles.placeArea}
-        onLayout={onContainerLayout}
-      >
+      {/* 可放置区域 - 整个屏幕 */}
+      <View style={styles.placeArea}>
         {/* 放置模式提示 */}
         {selectedItem && (
           <View style={styles.placementHint}>
@@ -300,14 +285,12 @@ export default function WorldScreen() {
           </View>
         )}
 
-        {/* 放置模式的触摸层 */}
+        {/* 放置模式的触摸层 - 使用 TouchableOpacity */}
         {selectedItem && (
-          <View 
+          <TouchableOpacity 
             style={StyleSheet.absoluteFill}
-            onTouchEnd={(e) => {
-              const { locationX, locationY } = e.nativeEvent;
-              handleScreenPress(locationX, locationY);
-            }}
+            activeOpacity={1}
+            onPress={handleScreenPress}
           />
         )}
 
@@ -385,8 +368,6 @@ export default function WorldScreen() {
             </View>
 
             <View style={styles.modalBody}>
-              <Text style={styles.woodInfo}>🪵 木头: {woodCount}</Text>
-              
               {RECIPES.map(recipe => (
                 <TouchableOpacity 
                   key={recipe.id}
@@ -398,6 +379,9 @@ export default function WorldScreen() {
                   <View style={styles.recipeInfo}>
                     <Text style={styles.recipeName}>{recipe.name}</Text>
                     <Text style={styles.recipeCost}>需要 {recipe.cost} 木头</Text>
+                  </View>
+                  <View style={[styles.craftBtn, woodCount < recipe.cost && styles.disabledBtn]}>
+                    <Text style={styles.craftBtnText}>合成</Text>
                   </View>
                 </TouchableOpacity>
               ))}
@@ -413,9 +397,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F5DC',
-  },
-  placeArea: {
-    flex: 1,
   },
   backButton: {
     position: 'absolute',
@@ -438,37 +419,41 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.8)',
-    gap: 6,
   },
   woodCount: {
+    marginLeft: 5,
     fontSize: 14,
-    fontWeight: '600',
     color: '#5D4E37',
+    fontWeight: 'bold',
+  },
+  placeArea: {
+    flex: 1,
   },
   placementHint: {
     position: 'absolute',
-    top: 70,
+    top: 60,
     left: 20,
     right: 20,
-    backgroundColor: 'rgba(139, 105, 20, 0.9)',
-    padding: 15,
-    borderRadius: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    backgroundColor: 'rgba(139, 105, 20, 0.9)',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 10,
     zIndex: 50,
   },
   hintText: {
-    color: '#FFF',
+    color: '#fff',
     fontSize: 14,
-    fontWeight: '600',
   },
   cancelText: {
-    color: '#FFF',
+    color: '#FFD700',
     fontSize: 14,
   },
   itemWrapper: {
     position: 'absolute',
+    zIndex: 10,
   },
   draggableItem: {
     width: 30,
@@ -483,15 +468,16 @@ const styles = StyleSheet.create({
     borderStyle: 'solid',
     borderLeftWidth: 15,
     borderRightWidth: 15,
-    borderBottomWidth: 25,
-    borderBottomColor: 'transparent',
-    borderLeftColor: '#8B6914',
+    borderBottomWidth: 26,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#8B6914',
   },
   menu: {
     position: 'absolute',
-    left: 35,
-    top: 0,
-    backgroundColor: '#FFF',
+    top: 35,
+    left: -20,
+    backgroundColor: '#fff',
     borderRadius: 8,
     padding: 5,
     shadowColor: '#000',
@@ -499,93 +485,94 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 5,
-    zIndex: 200,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 8,
-    gap: 8,
   },
   deleteMenuItem: {
-    backgroundColor: '#FFF5F5',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
   deleteText: {
+    marginLeft: 8,
     color: '#FF6B6B',
     fontSize: 14,
   },
   menuText: {
+    marginLeft: 8,
     color: '#666',
     fontSize: 14,
   },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
   modalContent: {
-    width: SCREEN_WIDTH - 40,
-    backgroundColor: '#FFF',
-    borderRadius: 20,
-    padding: 20,
-    maxHeight: SCREEN_HEIGHT * 0.7,
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '80%',
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 15,
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: 'bold',
     color: '#5D4E37',
   },
   modalBody: {
-    marginBottom: 15,
+    padding: 20,
   },
   woodItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    backgroundColor: '#F5F5DC',
-    borderRadius: 12,
-    marginBottom: 10,
+    backgroundColor: '#FFF8DC',
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 15,
   },
   woodEmoji: {
     fontSize: 24,
     marginRight: 10,
   },
   woodName: {
+    flex: 1,
     fontSize: 16,
     color: '#5D4E37',
-    flex: 1,
   },
   woodCountText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: 'bold',
     color: '#8B6914',
   },
   inventoryItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
     backgroundColor: '#F5F5DC',
-    borderRadius: 12,
+    padding: 15,
+    borderRadius: 10,
     marginBottom: 10,
   },
   itemIcon: {
     width: 30,
     height: 30,
-    borderRadius: 6,
+    borderRadius: 5,
     marginRight: 10,
   },
   itemName: {
+    flex: 1,
     fontSize: 16,
     color: '#5D4E37',
-    flex: 1,
   },
   itemCount: {
     fontSize: 14,
@@ -596,64 +583,72 @@ const styles = StyleSheet.create({
     backgroundColor: '#8B6914',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 15,
   },
   placeButtonText: {
-    color: '#FFF',
+    color: '#fff',
     fontSize: 12,
-    fontWeight: '600',
   },
   emptyText: {
     textAlign: 'center',
     color: '#999',
-    padding: 20,
+    fontSize: 14,
+    marginTop: 20,
   },
   craftButton: {
     backgroundColor: '#8B6914',
+    margin: 20,
     padding: 15,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
   },
   craftButtonText: {
-    color: '#FFF',
+    color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
   disabledButton: {
-    backgroundColor: '#CCC',
-  },
-  woodInfo: {
-    fontSize: 16,
-    color: '#5D4E37',
-    marginBottom: 15,
-    textAlign: 'center',
+    backgroundColor: '#ccc',
   },
   recipeItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 15,
     backgroundColor: '#F5F5DC',
-    borderRadius: 12,
+    padding: 15,
+    borderRadius: 10,
     marginBottom: 10,
   },
   disabledRecipe: {
     opacity: 0.5,
   },
   recipeEmoji: {
-    fontSize: 30,
-    marginRight: 15,
+    fontSize: 24,
+    marginRight: 10,
   },
   recipeInfo: {
     flex: 1,
   },
   recipeName: {
     fontSize: 16,
-    fontWeight: '600',
     color: '#5D4E37',
+    fontWeight: 'bold',
   },
   recipeCost: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#8B6914',
-    marginTop: 4,
+    marginTop: 2,
+  },
+  craftBtn: {
+    backgroundColor: '#8B6914',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 15,
+  },
+  disabledBtn: {
+    backgroundColor: '#ccc',
+  },
+  craftBtnText: {
+    color: '#fff',
+    fontSize: 14,
   },
 });
