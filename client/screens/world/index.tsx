@@ -292,7 +292,7 @@ export default function WorldScreen() {
       <View 
         style={styles.placeArea}
         onLayout={onContainerLayout}
-        onStartShouldSetResponder={() => true}
+        onStartShouldSetResponder={() => selectedItem !== null}
         onResponderRelease={handleScreenPress}
       >
         {/* 放置模式提示 */}
