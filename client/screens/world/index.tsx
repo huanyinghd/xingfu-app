@@ -216,15 +216,21 @@ export default function WorldScreen() {
   // 点击屏幕放置物品
   const handleScreenPress = (event: any) => {
     if (selectedItem) {
-      const { locationX, locationY } = event.nativeEvent;
+      // 使用pageX和pageY获取相对于屏幕的坐标
+      const { pageX, pageY } = event.nativeEvent;
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
+
+      // 减去顶部偏移量（状态栏 + 悬浮背包栏高度）
+      const topOffset = (insets.top || 0) + 60;
+      const x = pageX - 15; // 居中
+      const y = pageY - topOffset - 15; // 减去顶部偏移并居中
 
       const newItem: PlacedItem = {
         id: Date.now().toString(),
         type: selectedItem,
-        x: locationX - 15, // 居中
-        y: locationY - 15,
+        x: Math.max(0, x),
+        y: Math.max(0, y),
       };
 
       const newPlaced = [...placedItems, newItem];
