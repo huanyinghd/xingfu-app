@@ -8,6 +8,7 @@ import {
   Modal,
   PanResponder,
   Animated,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +20,7 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 // 可放置物品类型
 type PlaceableItem = 'fence' | 'flower' | 'tree';
 
-// 已放置物品（使用绝对坐标）
+// 已放置物品
 interface PlacedItem {
   id: string;
   type: PlaceableItem;
@@ -39,7 +40,7 @@ interface Recipe {
   name: string;
   emoji: string;
   result: PlaceableItem;
-  cost: number; // 需要木头数量
+  cost: number;
 }
 
 const RECIPES: Recipe[] = [
@@ -56,13 +57,14 @@ const DraggableItem: React.FC<{
 }> = ({ item, onPositionChange, onDelete }) => {
   const pan = useRef(new Animated.ValueXY()).current;
   const [showMenu, setShowMenu] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   // 根据物品类型显示不同颜色
   const getColor = () => {
     switch (item.type) {
-      case 'fence': return '#8B6914';    // 栅栏 - 棕色
-      case 'flower': return '#FF69B4';   // 花朵 - 粉色
-      case 'tree': return '#228B22';     // 小树 - 绿色
+      case 'fence': return '#8B6914';
+      case 'flower': return '#FF69B4';
+      case 'tree': return '#228B22';
       default: return '#8B6914';
     }
   };
@@ -75,9 +77,13 @@ const DraggableItem: React.FC<{
   // PanResponder 配置
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: (evt, gestureState) => {
+        // 只有短按才显示菜单，拖动时不显示
+        return false;
+      },
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
+        setIsDragging(true);
         pan.setOffset({ x: item.x, y: item.y });
         pan.setValue({ x: 0, y: 0 });
       },
@@ -85,6 +91,7 @@ const DraggableItem: React.FC<{
         pan.setValue({ x: gestureState.dx, y: gestureState.dy });
       },
       onPanResponderRelease: (evt, gestureState) => {
+        setIsDragging(false);
         pan.flattenOffset();
         const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, item.x + gestureState.dx));
         const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, item.y + gestureState.dy));
@@ -93,9 +100,11 @@ const DraggableItem: React.FC<{
     })
   ).current;
 
-  // 长按显示菜单
-  const handleLongPress = () => {
-    setShowMenu(!showMenu);
+  // 点击显示菜单
+  const handlePress = () => {
+    if (!isDragging) {
+      setShowMenu(!showMenu);
+    }
   };
 
   // 删除物品
@@ -107,20 +116,22 @@ const DraggableItem: React.FC<{
   return (
     <View style={styles.itemWrapper}>
       {/* 可拖放的物品 */}
-      <View
-        style={[
-          styles.draggableItem,
-          {
-            transform: [
-              { translateX: pan.x },
-              { translateY: pan.y },
-            ],
-          },
-        ]}
-        {...panResponder.panHandlers}
-      >
-        <View style={[styles.triangle, { borderLeftColor: getColor() }]} />
-      </View>
+      <TouchableWithoutFeedback onPress={handlePress}>
+        <Animated.View
+          style={[
+            styles.draggableItem,
+            {
+              transform: [
+                { translateX: pan.x },
+                { translateY: pan.y },
+              ],
+            },
+          ]}
+          {...panResponder.panHandlers}
+        >
+          <View style={[styles.triangle, { borderLeftColor: getColor() }]} />
+        </Animated.View>
+      </TouchableWithoutFeedback>
 
       {/* 操作菜单 */}
       {showMenu && (
@@ -140,7 +151,7 @@ export default function WorldScreen() {
   const router = useSafeRouter();
 
   // 状态
-  const [woodCount, setWoodCount] = useState(3); // 默认3块木头
+  const [woodCount, setWoodCount] = useState(3);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [placedItems, setPlacedItems] = useState<PlacedItem[]>([]);
   const [showInventory, setShowInventory] = useState(false);
@@ -154,83 +165,68 @@ export default function WorldScreen() {
 
   const loadData = async () => {
     try {
-      // 强制重置木头数量为3
       setWoodCount(3);
       await AsyncStorage.setItem('@wood_count', '3');
-      
-      const inv = await AsyncStorage.getItem('@world_inventory');
-      if (inv) setInventory(JSON.parse(inv));
-      
-      // 清空已放置的物品
-      setPlacedItems([]);
-      await AsyncStorage.setItem('@placed_items', '[]');
     } catch (e) {
-      console.error('Failed to load data', e);
+      console.error('加载数据失败:', e);
     }
   };
 
-  const saveData = async (newWood: number, newInv: InventoryItem[], newPlaced: PlacedItem[]) => {
+  // 保存数据
+  const saveData = async (wood: number, inv: InventoryItem[], items: PlacedItem[]) => {
     try {
-      await AsyncStorage.setItem('@wood_count', newWood.toString());
-      await AsyncStorage.setItem('@world_inventory', JSON.stringify(newInv));
-      await AsyncStorage.setItem('@placed_items', JSON.stringify(newPlaced));
+      await AsyncStorage.setItem('@wood_count', wood.toString());
+      await AsyncStorage.setItem('@inventory', JSON.stringify(inv));
+      await AsyncStorage.setItem('@placed_items', JSON.stringify(items));
     } catch (e) {
-      console.error('Failed to save data', e);
+      console.error('保存数据失败:', e);
     }
   };
 
   // 合成物品
-  const handleCraft = async (recipe: Recipe) => {
+  const handleCraft = (recipe: Recipe) => {
     if (woodCount < recipe.cost) {
       alert('木头不足！');
       return;
     }
 
-    const newWood = woodCount - recipe.cost;
+    const newWoodCount = woodCount - recipe.cost;
     const existingItem = inventory.find(i => i.type === recipe.result);
     
-    let newInv: InventoryItem[];
+    let newInventory: InventoryItem[];
     if (existingItem) {
-      newInv = inventory.map(i => 
+      newInventory = inventory.map(i => 
         i.type === recipe.result ? { ...i, count: i.count + 1 } : i
       );
     } else {
-      newInv = [...inventory, { type: recipe.result, count: 1 }];
+      newInventory = [...inventory, { type: recipe.result, count: 1 }];
     }
 
-    setWoodCount(newWood);
-    setInventory(newInv);
-    await saveData(newWood, newInv, placedItems);
+    setWoodCount(newWoodCount);
+    setInventory(newInventory);
     setShowCraftModal(false);
+    saveData(newWoodCount, newInventory, placedItems);
   };
 
-  // 选择物品进行放置
+  // 选择物品准备放置
   const handleSelectItem = (type: PlaceableItem) => {
-    const item = inventory.find(i => i.type === type);
-    if (item && item.count > 0) {
-      setSelectedItem(type);
-      setShowInventory(false);
-    }
+    setSelectedItem(type);
+    setShowInventory(false);
   };
 
   // 点击屏幕放置物品
   const handleScreenPress = (event: any) => {
     if (selectedItem) {
-      // 使用pageX和pageY获取相对于屏幕的坐标
-      const { pageX, pageY } = event.nativeEvent;
+      // 获取点击位置
+      const { locationX, locationY } = event.nativeEvent;
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
-
-      // 减去顶部偏移量（状态栏 + 悬浮背包栏高度）
-      const topOffset = (insets.top || 0) + 60;
-      const x = pageX - 15; // 居中
-      const y = pageY - topOffset - 15; // 减去顶部偏移并居中
 
       const newItem: PlacedItem = {
         id: Date.now().toString(),
         type: selectedItem,
-        x: Math.max(0, x),
-        y: Math.max(0, y),
+        x: locationX - 15,
+        y: locationY - 15,
       };
 
       const newPlaced = [...placedItems, newItem];
@@ -246,90 +242,79 @@ export default function WorldScreen() {
   };
 
   // 更新物品位置
-  const handlePositionChange = async (id: string, x: number, y: number) => {
+  const handlePositionChange = (id: string, x: number, y: number) => {
     const newPlaced = placedItems.map(item => 
       item.id === id ? { ...item, x, y } : item
     );
     setPlacedItems(newPlaced);
-    await saveData(woodCount, inventory, newPlaced);
+    saveData(woodCount, inventory, newPlaced);
   };
 
-  // 删除已放置的物品
-  const handleItemDelete = async (id: string) => {
+  // 删除物品
+  const handleDeleteItem = (id: string) => {
     const newPlaced = placedItems.filter(item => item.id !== id);
     setPlacedItems(newPlaced);
-    await saveData(woodCount, inventory, newPlaced);
+    saveData(woodCount, inventory, newPlaced);
+  };
+
+  // 获取物品颜色
+  const getItemColor = (type: PlaceableItem) => {
+    switch (type) {
+      case 'fence': return '#8B6914';
+      case 'flower': return '#FF69B4';
+      case 'tree': return '#228B22';
+      default: return '#8B6914';
+    }
   };
 
   return (
     <View style={styles.container}>
-      {/* 纯色背景 */}
-      <View style={styles.background} />
-
       {/* 返回按钮 */}
       <TouchableOpacity 
-        style={[styles.backButton, { top: insets.top + 10 }]}
+        style={[styles.backButton, { top: (insets.top || 0) + 10 }]} 
         onPress={() => router.back()}
       >
-        <Feather name="chevron-left" size={24} color="#5D4E37" />
+        <Feather name="arrow-left" size={24} color="#5D4E37" />
       </TouchableOpacity>
 
-      {/* 可点击区域 - 整个屏幕 */}
+      {/* 悬浮背包栏 */}
       <TouchableOpacity 
-        style={styles.touchArea}
-        activeOpacity={1}
-        onPress={handleScreenPress}
+        style={[styles.inventoryBar, { top: (insets.top || 0) + 10 }]}
+        onPress={() => setShowInventory(true)}
       >
-        {/* 已放置的物品 */}
-        {placedItems.map((item) => (
-          <DraggableItem 
-            key={item.id} 
-            item={item} 
-            onPositionChange={handlePositionChange}
-            onDelete={handleItemDelete}
-          />
-        ))}
-
-        {/* 放置模式提示 */}
-        {selectedItem && (
-          <View style={styles.placementHint}>
-            <Text style={styles.hintText}>点击屏幕任意位置放置</Text>
-            <TouchableOpacity onPress={() => setSelectedItem(null)}>
-              <Text style={styles.cancelText}>取消</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        <Feather name="package" size={20} color="#5D4E37" />
+        <Text style={styles.woodCount}>🪵 {woodCount}</Text>
       </TouchableOpacity>
 
-      {/* 悬浮背包栏 - 透明底 */}
-      <View style={[styles.floatingInventory, { top: insets.top + 60 }]}>
-        <TouchableOpacity 
-          style={styles.inventoryButton}
-          onPress={() => setShowInventory(true)}
-        >
-          <View style={styles.inventoryIconContainer}>
-            <Text style={styles.inventoryIcon}>🎒</Text>
-          </View>
-          <View style={styles.woodCountContainer}>
-            <Text style={styles.woodIcon}>🪵</Text>
-            <Text style={styles.woodCount}>{woodCount}</Text>
-          </View>
-        </TouchableOpacity>
-      </View>
+      {/* 可放置区域 - 整个屏幕 */}
+      <TouchableWithoutFeedback onPress={handleScreenPress}>
+        <View style={styles.placeArea}>
+          {/* 放置模式提示 */}
+          {selectedItem && (
+            <View style={styles.placementHint}>
+              <Text style={styles.hintText}>点击屏幕放置 {RECIPES.find(r => r.result === selectedItem)?.name}</Text>
+              <TouchableOpacity onPress={() => setSelectedItem(null)}>
+                <Text style={styles.cancelText}>取消</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* 已放置的物品 */}
+          {placedItems.map(item => (
+            <DraggableItem
+              key={item.id}
+              item={item}
+              onPositionChange={handlePositionChange}
+              onDelete={handleDeleteItem}
+            />
+          ))}
+        </View>
+      </TouchableWithoutFeedback>
 
       {/* 背包弹窗 */}
-      <Modal
-        visible={showInventory}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowInventory(false)}
-      >
-        <TouchableOpacity 
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowInventory(false)}
-        >
-          <View style={styles.inventoryModal}>
+      <Modal visible={showInventory} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>背包</Text>
               <TouchableOpacity onPress={() => setShowInventory(false)}>
@@ -337,77 +322,50 @@ export default function WorldScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* 木头数量 */}
-            <View style={styles.woodSection}>
-              <Text style={styles.woodIcon}>🪵</Text>
-              <Text style={styles.woodLabel}>木头</Text>
-              <Text style={styles.woodAmount}>{woodCount}</Text>
-            </View>
+            <View style={styles.modalBody}>
+              {/* 木头 */}
+              <View style={styles.woodItem}>
+                <Text style={styles.woodEmoji}>🪵</Text>
+                <Text style={styles.woodName}>木头</Text>
+                <Text style={styles.woodCountText}>x{woodCount}</Text>
+              </View>
 
-            {/* 物品列表 */}
-            <View style={styles.itemsSection}>
-              <Text style={styles.sectionTitle}>物品</Text>
-              {inventory.length === 0 ? (
-                <Text style={styles.emptyText}>暂无物品，去合成一些吧</Text>
-              ) : (
-                inventory.map((item) => (
-                  <TouchableOpacity
-                    key={item.type}
-                    style={[
-                      styles.itemCard,
-                      selectedItem === item.type && styles.selectedItemCard,
-                    ]}
-                    onPress={() => handleSelectItem(item.type)}
-                  >
-                    <View style={styles.itemIconContainer}>
-                      {item.type === 'fence' && (
-                        <View style={[styles.triangleSmall, { borderLeftColor: '#8B6914' }]} />
-                      )}
-                      {item.type === 'flower' && (
-                        <View style={[styles.triangleSmall, { borderLeftColor: '#FF69B4' }]} />
-                      )}
-                      {item.type === 'tree' && (
-                        <View style={[styles.triangleSmall, { borderLeftColor: '#228B22' }]} />
-                      )}
-                    </View>
-                    <View style={styles.itemInfo}>
-                      <Text style={styles.itemName}>
-                        {item.type === 'fence' ? '栅栏' : item.type === 'flower' ? '花朵' : '小树'}
-                      </Text>
-                      <Text style={styles.itemCount}>x{item.count}</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))
+              {/* 已合成物品 */}
+              {inventory.map(item => (
+                <TouchableOpacity 
+                  key={item.type} 
+                  style={styles.inventoryItem}
+                  onPress={() => handleSelectItem(item.type)}
+                >
+                  <View style={[styles.itemIcon, { backgroundColor: getItemColor(item.type) }]} />
+                  <Text style={styles.itemName}>{RECIPES.find(r => r.result === item.type)?.name}</Text>
+                  <Text style={styles.itemCount}>x{item.count}</Text>
+                  <View style={styles.placeButton}>
+                    <Text style={styles.placeButtonText}>放置</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+
+              {inventory.length === 0 && (
+                <Text style={styles.emptyText}>还没有物品，去合成一些吧！</Text>
               )}
             </View>
 
-            {/* 合成按钮 */}
             <TouchableOpacity 
-              style={styles.craftButton}
-              onPress={() => {
-                setShowInventory(false);
-                setShowCraftModal(true);
-              }}
+              style={[styles.craftButton, woodCount < 1 && styles.disabledButton]}
+              onPress={() => setShowCraftModal(true)}
+              disabled={woodCount < 1}
             >
               <Text style={styles.craftButtonText}>合成物品</Text>
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
 
       {/* 合成弹窗 */}
-      <Modal
-        visible={showCraftModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCraftModal(false)}
-      >
-        <TouchableOpacity 
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowCraftModal(false)}
-        >
-          <View style={styles.craftModal}>
+      <Modal visible={showCraftModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>合成物品</Text>
               <TouchableOpacity onPress={() => setShowCraftModal(false)}>
@@ -415,20 +373,13 @@ export default function WorldScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.woodInfo}>
-              <Text style={styles.woodIcon}>🪵</Text>
-              <Text style={styles.woodLabel}>当前木头：</Text>
-              <Text style={styles.woodAmount}>{woodCount}</Text>
-            </View>
-
-            <View style={styles.recipesList}>
-              {RECIPES.map((recipe) => (
-                <TouchableOpacity
+            <View style={styles.modalBody}>
+              <Text style={styles.woodInfo}>🪵 木头: {woodCount}</Text>
+              
+              {RECIPES.map(recipe => (
+                <TouchableOpacity 
                   key={recipe.id}
-                  style={[
-                    styles.recipeCard,
-                    woodCount < recipe.cost && styles.disabledCard,
-                  ]}
+                  style={[styles.recipeItem, woodCount < recipe.cost && styles.disabledRecipe]}
                   onPress={() => handleCraft(recipe)}
                   disabled={woodCount < recipe.cost}
                 >
@@ -437,17 +388,11 @@ export default function WorldScreen() {
                     <Text style={styles.recipeName}>{recipe.name}</Text>
                     <Text style={styles.recipeCost}>需要 {recipe.cost} 木头</Text>
                   </View>
-                  <View style={styles.trianglePreview}>
-                    <View style={[styles.triangleSmall, { 
-                      borderLeftColor: recipe.result === 'fence' ? '#8B6914' : 
-                                       recipe.result === 'flower' ? '#FF69B4' : '#228B22' 
-                    }]} />
-                  </View>
                 </TouchableOpacity>
               ))}
             </View>
           </View>
-        </TouchableOpacity>
+        </View>
       </Modal>
     </View>
   );
@@ -456,10 +401,10 @@ export default function WorldScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  background: {
-    ...StyleSheet.absoluteFillObject,
     backgroundColor: '#F5F5DC',
+  },
+  placeArea: {
+    flex: 1,
   },
   backButton: {
     position: 'absolute',
@@ -468,25 +413,57 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    backgroundColor: 'rgba(255,255,255,0.8)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  touchArea: {
-    flex: 1,
+  inventoryBar: {
+    position: 'absolute',
+    right: 15,
+    zIndex: 100,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    gap: 6,
   },
-  // 物品
+  woodCount: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#5D4E37',
+  },
+  placementHint: {
+    position: 'absolute',
+    top: 70,
+    left: 20,
+    right: 20,
+    backgroundColor: 'rgba(139, 105, 20, 0.9)',
+    padding: 15,
+    borderRadius: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  hintText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  cancelText: {
+    color: '#FFF',
+    fontSize: 14,
+  },
   itemWrapper: {
     position: 'absolute',
   },
   draggableItem: {
-    position: 'absolute',
     width: 30,
     height: 30,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  // 三角形
   triangle: {
     width: 0,
     height: 0,
@@ -494,268 +471,170 @@ const styles = StyleSheet.create({
     borderStyle: 'solid',
     borderLeftWidth: 15,
     borderRightWidth: 15,
-    borderBottomWidth: 26,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
+    borderBottomWidth: 25,
     borderBottomColor: 'transparent',
+    borderLeftColor: '#8B6914',
   },
-  triangleSmall: {
-    width: 0,
-    height: 0,
-    backgroundColor: 'transparent',
-    borderStyle: 'solid',
-    borderLeftWidth: 10,
-    borderRightWidth: 10,
-    borderBottomWidth: 17,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderBottomColor: 'transparent',
-  },
-  // 操作菜单
   menu: {
     position: 'absolute',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 10,
+    backgroundColor: '#FFF',
+    borderRadius: 8,
     padding: 5,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 5,
-    zIndex: 100,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 10,
     paddingVertical: 8,
-    paddingHorizontal: 12,
     gap: 8,
   },
   deleteMenuItem: {
-    borderTopWidth: 0,
+    backgroundColor: '#FFF5F5',
   },
   deleteText: {
-    fontSize: 14,
     color: '#FF6B6B',
-  },
-  // 放置提示
-  placementHint: {
-    position: 'absolute',
-    bottom: 100,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 15,
-  },
-  hintText: {
-    fontSize: 16,
-    color: '#5D4E37',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  cancelText: {
-    fontSize: 16,
-    color: '#FF6B6B',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  // 悬浮背包栏
-  floatingInventory: {
-    position: 'absolute',
-    right: 15,
-  },
-  inventoryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    borderRadius: 25,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  inventoryIconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(212, 165, 116, 0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  inventoryIcon: {
-    fontSize: 18,
-  },
-  woodCountContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  woodIcon: {
     fontSize: 14,
   },
-  woodCount: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#5D4E37',
-  },
-  // 弹窗
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  inventoryModal: {
-    width: SCREEN_WIDTH - 60,
-    maxHeight: SCREEN_HEIGHT * 0.7,
-    backgroundColor: '#FAF5EF',
+  modalContent: {
+    width: SCREEN_WIDTH - 40,
+    backgroundColor: '#FFF',
     borderRadius: 20,
     padding: 20,
+    maxHeight: SCREEN_HEIGHT * 0.7,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 15,
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '700',
     color: '#5D4E37',
   },
-  woodSection: {
+  modalBody: {
+    marginBottom: 15,
+  },
+  woodItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(212, 165, 116, 0.2)',
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 20,
-    gap: 10,
-  },
-  woodLabel: {
-    fontSize: 16,
-    color: '#5D4E37',
-    flex: 1,
-  },
-  woodAmount: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#D4A574',
-  },
-  itemsSection: {
-    marginBottom: 20,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#5D4E37',
-    marginBottom: 10,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#8B7355',
-    textAlign: 'center',
-    paddingVertical: 20,
-  },
-  itemCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     padding: 12,
+    backgroundColor: '#F5F5DC',
     borderRadius: 12,
     marginBottom: 10,
-    gap: 12,
   },
-  selectedItemCard: {
-    borderWidth: 2,
-    borderColor: '#D4A574',
+  woodEmoji: {
+    fontSize: 24,
+    marginRight: 10,
   },
-  itemIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: 'rgba(212, 165, 116, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  itemInfo: {
+  woodName: {
+    fontSize: 16,
+    color: '#5D4E37',
     flex: 1,
+  },
+  woodCountText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#8B6914',
+  },
+  inventoryItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: '#F5F5DC',
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  itemIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 6,
+    marginRight: 10,
   },
   itemName: {
     fontSize: 16,
-    fontWeight: '500',
     color: '#5D4E37',
+    flex: 1,
   },
   itemCount: {
     fontSize: 14,
-    color: '#8B7355',
+    color: '#8B6914',
+    marginRight: 10,
+  },
+  placeButton: {
+    backgroundColor: '#8B6914',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  placeButtonText: {
+    color: '#FFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#999',
+    padding: 20,
   },
   craftButton: {
-    backgroundColor: '#D4A574',
+    backgroundColor: '#8B6914',
     padding: 15,
     borderRadius: 12,
     alignItems: 'center',
   },
   craftButtonText: {
+    color: '#FFF',
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
   },
-  // 合成弹窗
-  craftModal: {
-    width: SCREEN_WIDTH - 60,
-    maxHeight: SCREEN_HEIGHT * 0.7,
-    backgroundColor: '#FAF5EF',
-    borderRadius: 20,
-    padding: 20,
+  disabledButton: {
+    backgroundColor: '#CCC',
   },
   woodInfo: {
+    fontSize: 16,
+    color: '#5D4E37',
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  recipeItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(212, 165, 116, 0.2)',
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 20,
-    gap: 8,
-  },
-  recipesList: {
-    gap: 10,
-  },
-  recipeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     padding: 15,
+    backgroundColor: '#F5F5DC',
     borderRadius: 12,
-    gap: 12,
+    marginBottom: 10,
   },
-  disabledCard: {
+  disabledRecipe: {
     opacity: 0.5,
   },
   recipeEmoji: {
-    fontSize: 24,
+    fontSize: 30,
+    marginRight: 15,
   },
   recipeInfo: {
     flex: 1,
   },
   recipeName: {
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#5D4E37',
   },
   recipeCost: {
     fontSize: 14,
-    color: '#8B7355',
-  },
-  trianglePreview: {
-    width: 30,
-    height: 30,
-    justifyContent: 'center',
-    alignItems: 'center',
+    color: '#8B6914',
+    marginTop: 4,
   },
 });
