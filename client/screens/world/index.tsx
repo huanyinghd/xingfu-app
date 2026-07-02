@@ -9,7 +9,6 @@ import {
   Modal,
   ScrollView,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
@@ -218,14 +217,11 @@ export default function WorldScreen() {
     await saveData(woodCount, newInv, newPlaced);
   };
 
-  // 点击草地
+  // 点击屏幕任意位置放置
   const handleGroundPress = (locationY: number) => {
     if (!selectedItem) return;
     
-    const groundTop = SCREEN_HEIGHT * 0.65;
-    if (locationY < groundTop) return;
-
-    const row = Math.floor((locationY - groundTop) / GRID_SIZE);
+    const row = Math.floor(locationY / GRID_SIZE);
     // 使用点击的X坐标计算列
     // 这里简化处理，实际可以通过onPress事件获取
     const col = Math.floor(GRID_COLS / 2); // 默认中间
@@ -235,11 +231,8 @@ export default function WorldScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 绿色渐变背景 */}
-      <LinearGradient
-        colors={['#7CB342', '#8BC34A', '#9CCC65']}
-        style={StyleSheet.absoluteFill}
-      />
+      {/* 纯色背景 */}
+      <View style={styles.background} />
 
       {/* 返回按钮 */}
       <TouchableOpacity 
@@ -254,9 +247,9 @@ export default function WorldScreen() {
         <PlacedItemView key={item.id} item={item} />
       ))}
 
-      {/* 草地 */}
+      {/* 可点击区域 - 整个屏幕 */}
       <TouchableOpacity 
-        style={[styles.ground, { paddingBottom: insets.bottom + 20 }]}
+        style={[styles.touchArea, { paddingBottom: insets.bottom + 20 }]}
         activeOpacity={1}
         onPress={(e) => {
           if (selectedItem && e.nativeEvent.locationY) {
@@ -280,12 +273,6 @@ export default function WorldScreen() {
             ))}
           </View>
         )}
-
-        {/* 提示文字 */}
-        <View style={styles.tipContainer}>
-          <Feather name="sun" size={20} color="#8B4513" />
-          <Animated.Text style={styles.tipText}>你的灵感正在这片草地上生长...</Animated.Text>
-        </View>
       </TouchableOpacity>
 
       {/* 悬浮背包栏 - 透明底 */}
@@ -447,7 +434,15 @@ export default function WorldScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#87CEEB',
+    backgroundColor: '#F5F5DC',
+  },
+  background: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#F5F5DC',
+  },
+  touchArea: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 1,
   },
   backButton: {
     position: 'absolute',
@@ -465,37 +460,6 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  cloud: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-  },
-  cloudBall: {
-    width: 40,
-    height: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 20,
-  },
-  cloudBall2: {
-    width: 35,
-    height: 28,
-    marginLeft: -10,
-  },
-  cloudBall3: {
-    width: 30,
-    height: 24,
-    marginLeft: -8,
-  },
-  ground: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: SCREEN_HEIGHT * 0.35,
-    backgroundColor: '#90EE90',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-  },
   gridOverlay: {
     position: 'absolute',
     top: 0,
@@ -511,21 +475,6 @@ const styles = StyleSheet.create({
     height: GRID_SIZE,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  tipContainer: {
-    position: 'absolute',
-    bottom: 30,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  tipText: {
-    fontSize: 16,
-    color: '#8B4513',
-    fontWeight: '500',
   },
   placedItem: {
     position: 'absolute',
