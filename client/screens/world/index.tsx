@@ -211,15 +211,15 @@ export default function WorldScreen() {
     setContainerLayout({ x, y, width, height });
   };
 
-  // 点击屏幕放置物品 - 使用 onResponderRelease 获取坐标
+  // 点击屏幕放置物品 - 使用 locationX/locationY 获取相对于容器的坐标
   const handleScreenPress = (event: any) => {
     if (selectedItem) {
-      // 获取点击位置（相对于屏幕）
-      const { pageX, pageY } = event.nativeEvent;
+      // 获取点击位置（相对于容器）
+      const { locationX, locationY } = event.nativeEvent;
       
-      // 直接使用屏幕坐标，确保在屏幕范围内
-      const x = Math.max(0, Math.min(SCREEN_WIDTH - 30, pageX - 15));
-      const y = Math.max(0, Math.min(SCREEN_HEIGHT - 30, pageY - 15));
+      // 使用相对于容器的坐标，确保在容器范围内
+      const x = Math.max(0, Math.min(containerLayout.width - 30, locationX - 15));
+      const y = Math.max(0, Math.min(containerLayout.height - 30, locationY - 15));
       
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
