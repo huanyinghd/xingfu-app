@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   View, 
   StyleSheet, 
@@ -6,6 +6,8 @@ import {
   TouchableOpacity, 
   Text, 
   Modal,
+  PanResponder,
+  Animated,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,15 +48,13 @@ const RECIPES: Recipe[] = [
   { id: 'tree', name: '小树', emoji: '🌳', result: 'tree', cost: 5 },
 ];
 
-// 物品组件
-const PlacedItemView: React.FC<{ 
+// 可拖放的物品组件
+const DraggableItem: React.FC<{ 
   item: PlacedItem;
-  isSelected: boolean;
-  isMoving: boolean;
-  onSelect: (id: string) => void;
-  onStartMove: (id: string) => void;
+  onPositionChange: (id: string, x: number, y: number) => void;
   onDelete: (id: string) => void;
-}> = ({ item, isSelected, isMoving, onSelect, onStartMove, onDelete }) => {
+}> = ({ item, onPositionChange, onDelete }) => {
+  const pan = useRef(new Animated.ValueXY()).current;
   const [showMenu, setShowMenu] = useState(false);
 
   // 根据物品类型显示不同颜色
@@ -67,16 +67,35 @@ const PlacedItemView: React.FC<{
     }
   };
 
-  // 点击三角形
-  const handlePress = () => {
-    if (isMoving) return; // 移动模式下不响应
-    setShowMenu(!showMenu);
-  };
+  // 初始化位置
+  useEffect(() => {
+    pan.setValue({ x: item.x, y: item.y });
+  }, [item.x, item.y]);
 
-  // 开始移动
-  const handleStartMove = () => {
-    onStartMove(item.id);
-    setShowMenu(false);
+  // PanResponder 配置
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        pan.setOffset({ x: item.x, y: item.y });
+        pan.setValue({ x: 0, y: 0 });
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        pan.setValue({ x: gestureState.dx, y: gestureState.dy });
+      },
+      onPanResponderRelease: (evt, gestureState) => {
+        pan.flattenOffset();
+        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, item.x + gestureState.dx));
+        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, item.y + gestureState.dy));
+        onPositionChange(item.id, newX, newY);
+      },
+    })
+  ).current;
+
+  // 长按显示菜单
+  const handleLongPress = () => {
+    setShowMenu(!showMenu);
   };
 
   // 删除物品
@@ -87,27 +106,25 @@ const PlacedItemView: React.FC<{
 
   return (
     <View style={styles.itemWrapper}>
-      {/* 三角形 */}
-      <TouchableOpacity
+      {/* 可拖放的物品 */}
+      <View
         style={[
           styles.draggableItem,
-          { left: item.x, top: item.y },
-          isSelected && styles.selectedItem,
-          isMoving && styles.movingItem,
+          {
+            transform: [
+              { translateX: pan.x },
+              { translateY: pan.y },
+            ],
+          },
         ]}
-        onPress={handlePress}
-        activeOpacity={0.8}
+        {...panResponder.panHandlers}
       >
         <View style={[styles.triangle, { borderLeftColor: getColor() }]} />
-      </TouchableOpacity>
+      </View>
 
       {/* 操作菜单 */}
-      {showMenu && !isMoving && (
+      {showMenu && (
         <View style={[styles.menu, { left: item.x + 35, top: item.y }]}>
-          <TouchableOpacity style={styles.menuItem} onPress={handleStartMove}>
-            <Feather name="move" size={16} color="#5D4E37" />
-            <Text style={styles.menuText}>移动</Text>
-          </TouchableOpacity>
           <TouchableOpacity style={[styles.menuItem, styles.deleteMenuItem]} onPress={handleDelete}>
             <Feather name="trash-2" size={16} color="#FF6B6B" />
             <Text style={styles.deleteText}>删除</Text>
@@ -123,13 +140,12 @@ export default function WorldScreen() {
   const router = useSafeRouter();
 
   // 状态
-  const [woodCount, setWoodCount] = useState(0);
+  const [woodCount, setWoodCount] = useState(3); // 默认3块木头
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [placedItems, setPlacedItems] = useState<PlacedItem[]>([]);
   const [showInventory, setShowInventory] = useState(false);
   const [showCraftModal, setShowCraftModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<PlaceableItem | null>(null);
-  const [movingItemId, setMovingItemId] = useState<string | null>(null);
 
   // 加载数据
   useEffect(() => {
@@ -140,12 +156,13 @@ export default function WorldScreen() {
     try {
       const wood = await AsyncStorage.getItem('@wood_count');
       const inv = await AsyncStorage.getItem('@world_inventory');
-      const placed = await AsyncStorage.getItem('@placed_items');
       
       if (wood) setWoodCount(parseInt(wood));
       else setWoodCount(3); // 默认3块木头
       if (inv) setInventory(JSON.parse(inv));
-      if (placed) setPlacedItems(JSON.parse(placed));
+      // 清空已放置的物品
+      setPlacedItems([]);
+      await AsyncStorage.setItem('@placed_items', '[]');
     } catch (e) {
       console.error('Failed to load data', e);
     }
@@ -195,25 +212,10 @@ export default function WorldScreen() {
     }
   };
 
-  // 点击屏幕放置物品或移动物品
+  // 点击屏幕放置物品
   const handleScreenPress = (event: any) => {
-    const { locationX, locationY } = event.nativeEvent;
-    
-    // 如果正在移动物品
-    if (movingItemId) {
-      const newPlaced = placedItems.map(item => 
-        item.id === movingItemId 
-          ? { ...item, x: locationX - 15, y: locationY - 15 }
-          : item
-      );
-      setPlacedItems(newPlaced);
-      setMovingItemId(null);
-      saveData(woodCount, inventory, newPlaced);
-      return;
-    }
-    
-    // 如果正在放置新物品
     if (selectedItem) {
+      const { locationX, locationY } = event.nativeEvent;
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
 
@@ -236,9 +238,13 @@ export default function WorldScreen() {
     }
   };
 
-  // 开始移动物品
-  const handleStartMove = (id: string) => {
-    setMovingItemId(id);
+  // 更新物品位置
+  const handlePositionChange = async (id: string, x: number, y: number) => {
+    const newPlaced = placedItems.map(item => 
+      item.id === id ? { ...item, x, y } : item
+    );
+    setPlacedItems(newPlaced);
+    await saveData(woodCount, inventory, newPlaced);
   };
 
   // 删除已放置的物品
@@ -246,11 +252,6 @@ export default function WorldScreen() {
     const newPlaced = placedItems.filter(item => item.id !== id);
     setPlacedItems(newPlaced);
     await saveData(woodCount, inventory, newPlaced);
-  };
-
-  // 取消移动
-  const handleCancelMove = () => {
-    setMovingItemId(null);
   };
 
   return (
@@ -274,13 +275,10 @@ export default function WorldScreen() {
       >
         {/* 已放置的物品 */}
         {placedItems.map((item) => (
-          <PlacedItemView 
+          <DraggableItem 
             key={item.id} 
             item={item} 
-            isSelected={item.id === movingItemId}
-            isMoving={item.id === movingItemId}
-            onSelect={() => {}}
-            onStartMove={handleStartMove}
+            onPositionChange={handlePositionChange}
             onDelete={handleItemDelete}
           />
         ))}
@@ -290,16 +288,6 @@ export default function WorldScreen() {
           <View style={styles.placementHint}>
             <Text style={styles.hintText}>点击屏幕任意位置放置</Text>
             <TouchableOpacity onPress={() => setSelectedItem(null)}>
-              <Text style={styles.cancelText}>取消</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* 移动模式提示 */}
-        {movingItemId && (
-          <View style={styles.placementHint}>
-            <Text style={styles.hintText}>点击屏幕任意位置移动</Text>
-            <TouchableOpacity onPress={handleCancelMove}>
               <Text style={styles.cancelText}>取消</Text>
             </TouchableOpacity>
           </View>
@@ -491,12 +479,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  selectedItem: {
-    opacity: 0.7,
-  },
-  movingItem: {
-    opacity: 0.5,
-  },
   // 三角形
   triangle: {
     width: 0,
@@ -542,19 +524,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 8,
   },
-  menuText: {
-    fontSize: 14,
-    color: '#5D4E37',
-  },
   deleteMenuItem: {
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.1)',
+    borderTopWidth: 0,
   },
   deleteText: {
     fontSize: 14,
     color: '#FF6B6B',
   },
-  // 放置/移动提示
+  // 放置提示
   placementHint: {
     position: 'absolute',
     bottom: 100,
