@@ -201,27 +201,32 @@ export default function WorldScreen() {
     setShowInventory(false);
   };
 
+  // 使用 ref 存储最新的 selectedItem，避免闭包问题
+  const selectedItemRef = useRef(selectedItem);
+  useEffect(() => {
+    selectedItemRef.current = selectedItem;
+  }, [selectedItem]);
+
   // 使用 PanResponder 处理整个屏幕的触摸
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderGrant: (evt) => {
-        if (selectedItem) {
+        const currentItem = selectedItemRef.current;
+        if (currentItem) {
           const { locationX, locationY } = evt.nativeEvent;
           const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, locationX - 15));
           const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, locationY - 15));
           
           const newItem: PlacedItem = {
             id: Date.now().toString(),
-            type: selectedItem,
+            type: currentItem,
             x: newX,
             y: newY,
           };
 
-          const newPlaced = [...placedItems, newItem];
-          setPlacedItems(newPlaced);
+          setPlacedItems(prev => [...prev, newItem]);
           setSelectedItem(null);
-          saveData(woodCount, inventory, newPlaced);
         }
       },
       onMoveShouldSetPanResponder: () => false,
