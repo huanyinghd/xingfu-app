@@ -8,7 +8,7 @@ import {
   Modal,
   PanResponder,
   Animated,
-  TouchableWithoutFeedback,
+  LayoutChangeEvent,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +57,6 @@ const DraggableItem: React.FC<{
 }> = ({ item, onPositionChange, onDelete }) => {
   const pan = useRef(new Animated.ValueXY()).current;
   const [showMenu, setShowMenu] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
 
   // 根据物品类型显示不同颜色
   const getColor = () => {
@@ -74,16 +73,12 @@ const DraggableItem: React.FC<{
     pan.setValue({ x: item.x, y: item.y });
   }, [item.x, item.y]);
 
-  // PanResponder 配置
+  // PanResponder 配置 - 只处理拖放
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: (evt, gestureState) => {
-        // 只有短按才显示菜单，拖动时不显示
-        return false;
-      },
+      onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
-        setIsDragging(true);
         pan.setOffset({ x: item.x, y: item.y });
         pan.setValue({ x: 0, y: 0 });
       },
@@ -91,7 +86,6 @@ const DraggableItem: React.FC<{
         pan.setValue({ x: gestureState.dx, y: gestureState.dy });
       },
       onPanResponderRelease: (evt, gestureState) => {
-        setIsDragging(false);
         pan.flattenOffset();
         const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, item.x + gestureState.dx));
         const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, item.y + gestureState.dy));
@@ -100,45 +94,39 @@ const DraggableItem: React.FC<{
     })
   ).current;
 
-  // 点击显示菜单
-  const handlePress = () => {
-    if (!isDragging) {
-      setShowMenu(!showMenu);
-    }
-  };
-
-  // 删除物品
-  const handleDelete = () => {
-    onDelete(item.id);
-    setShowMenu(false);
-  };
-
   return (
-    <View style={styles.itemWrapper}>
-      {/* 可拖放的物品 */}
-      <TouchableWithoutFeedback onPress={handlePress}>
-        <Animated.View
-          style={[
-            styles.draggableItem,
-            {
-              transform: [
-                { translateX: pan.x },
-                { translateY: pan.y },
-              ],
-            },
-          ]}
-          {...panResponder.panHandlers}
-        >
+    <View style={[styles.itemWrapper, { left: item.x, top: item.y }]}>
+      {/* 可拖放的物品 - 使用绝对定位 */}
+      <Animated.View
+        style={[
+          styles.draggableItem,
+          {
+            transform: [
+              { translateX: pan.x },
+              { translateY: pan.y },
+            ],
+          },
+        ]}
+        {...panResponder.panHandlers}
+      >
+        <TouchableOpacity onPress={() => setShowMenu(!showMenu)}>
           <View style={[styles.triangle, { borderLeftColor: getColor() }]} />
-        </Animated.View>
-      </TouchableWithoutFeedback>
+        </TouchableOpacity>
+      </Animated.View>
 
       {/* 操作菜单 */}
       {showMenu && (
-        <View style={[styles.menu, { left: item.x + 35, top: item.y }]}>
-          <TouchableOpacity style={[styles.menuItem, styles.deleteMenuItem]} onPress={handleDelete}>
+        <View style={styles.menu}>
+          <TouchableOpacity style={[styles.menuItem, styles.deleteMenuItem]} onPress={() => {
+            onDelete(item.id);
+            setShowMenu(false);
+          }}>
             <Feather name="trash-2" size={16} color="#FF6B6B" />
             <Text style={styles.deleteText}>删除</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.menuItem} onPress={() => setShowMenu(false)}>
+            <Feather name="x" size={16} color="#666" />
+            <Text style={styles.menuText}>关闭</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -149,6 +137,9 @@ const DraggableItem: React.FC<{
 export default function WorldScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
+  
+  // 容器位置引用
+  const [containerLayout, setContainerLayout] = useState({ x: 0, y: 0, width: 0, height: 0 });
 
   // 状态
   const [woodCount, setWoodCount] = useState(3);
@@ -214,19 +205,30 @@ export default function WorldScreen() {
     setShowInventory(false);
   };
 
-  // 点击屏幕放置物品
+  // 获取容器布局
+  const onContainerLayout = (event: LayoutChangeEvent) => {
+    const { x, y, width, height } = event.nativeEvent.layout;
+    setContainerLayout({ x, y, width, height });
+  };
+
+  // 点击屏幕放置物品 - 使用 onResponderRelease 获取坐标
   const handleScreenPress = (event: any) => {
     if (selectedItem) {
-      // 获取点击位置
-      const { locationX, locationY } = event.nativeEvent;
+      // 获取点击位置（相对于屏幕）
+      const { pageX, pageY } = event.nativeEvent;
+      
+      // 计算相对于容器的坐标
+      const x = pageX - containerLayout.x;
+      const y = pageY - containerLayout.y;
+      
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
 
       const newItem: PlacedItem = {
         id: Date.now().toString(),
         type: selectedItem,
-        x: locationX - 15,
-        y: locationY - 15,
+        x: x - 15, // 居中
+        y: y - 15, // 居中
       };
 
       const newPlaced = [...placedItems, newItem];
@@ -286,30 +288,33 @@ export default function WorldScreen() {
         <Text style={styles.woodCount}>🪵 {woodCount}</Text>
       </TouchableOpacity>
 
-      {/* 可放置区域 - 整个屏幕 */}
-      <TouchableWithoutFeedback onPress={handleScreenPress}>
-        <View style={styles.placeArea}>
-          {/* 放置模式提示 */}
-          {selectedItem && (
-            <View style={styles.placementHint}>
-              <Text style={styles.hintText}>点击屏幕放置 {RECIPES.find(r => r.result === selectedItem)?.name}</Text>
-              <TouchableOpacity onPress={() => setSelectedItem(null)}>
-                <Text style={styles.cancelText}>取消</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+      {/* 可放置区域 - 整个屏幕，使用 onResponderRelease 获取坐标 */}
+      <View 
+        style={styles.placeArea}
+        onLayout={onContainerLayout}
+        onStartShouldSetResponder={() => true}
+        onResponderRelease={handleScreenPress}
+      >
+        {/* 放置模式提示 */}
+        {selectedItem && (
+          <View style={styles.placementHint}>
+            <Text style={styles.hintText}>点击屏幕放置 {RECIPES.find(r => r.result === selectedItem)?.name}</Text>
+            <TouchableOpacity onPress={() => setSelectedItem(null)}>
+              <Text style={styles.cancelText}>取消</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-          {/* 已放置的物品 */}
-          {placedItems.map(item => (
-            <DraggableItem
-              key={item.id}
-              item={item}
-              onPositionChange={handlePositionChange}
-              onDelete={handleDeleteItem}
-            />
-          ))}
-        </View>
-      </TouchableWithoutFeedback>
+        {/* 已放置的物品 */}
+        {placedItems.map(item => (
+          <DraggableItem
+            key={item.id}
+            item={item}
+            onPositionChange={handlePositionChange}
+            onDelete={handleDeleteItem}
+          />
+        ))}
+      </View>
 
       {/* 背包弹窗 */}
       <Modal visible={showInventory} transparent animationType="slide">
@@ -445,6 +450,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    zIndex: 50,
   },
   hintText: {
     color: '#FFF',
@@ -477,6 +483,8 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: 'absolute',
+    left: 35,
+    top: 0,
     backgroundColor: '#FFF',
     borderRadius: 8,
     padding: 5,
@@ -485,6 +493,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 5,
+    zIndex: 200,
   },
   menuItem: {
     flexDirection: 'row',
@@ -498,6 +507,10 @@ const styles = StyleSheet.create({
   },
   deleteText: {
     color: '#FF6B6B',
+    fontSize: 14,
+  },
+  menuText: {
+    color: '#666',
     fontSize: 14,
   },
   modalOverlay: {
