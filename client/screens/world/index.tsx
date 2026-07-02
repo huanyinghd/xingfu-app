@@ -211,15 +211,12 @@ export default function WorldScreen() {
     setContainerLayout({ x, y, width, height });
   };
 
-  // 点击屏幕放置物品 - 使用 locationX/locationY 获取相对于容器的坐标
-  const handleScreenPress = (event: any) => {
+  // 点击屏幕放置物品 - 接收 x, y 参数
+  const handleScreenPress = (x: number, y: number) => {
     if (selectedItem) {
-      // 获取点击位置（相对于容器）
-      const { locationX, locationY } = event.nativeEvent;
-      
-      // 使用相对于容器的坐标，确保在容器范围内
-      const x = Math.max(0, Math.min(containerLayout.width - 30, locationX - 15));
-      const y = Math.max(0, Math.min(containerLayout.height - 30, locationY - 15));
+      // 确保在容器范围内
+      const finalX = Math.max(0, Math.min(containerLayout.width - 30, x - 15));
+      const finalY = Math.max(0, Math.min(containerLayout.height - 30, y - 15));
       
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
@@ -227,8 +224,8 @@ export default function WorldScreen() {
       const newItem: PlacedItem = {
         id: Date.now().toString(),
         type: selectedItem,
-        x: x,
-        y: y,
+        x: finalX,
+        y: finalY,
       };
 
       const newPlaced = [...placedItems, newItem];
@@ -288,12 +285,10 @@ export default function WorldScreen() {
         <Text style={styles.woodCount}>🪵 {woodCount}</Text>
       </TouchableOpacity>
 
-      {/* 可放置区域 - 整个屏幕，使用 onResponderRelease 获取坐标 */}
+      {/* 可放置区域 - 整个屏幕，使用 onTouchEnd 获取坐标 */}
       <View 
         style={styles.placeArea}
         onLayout={onContainerLayout}
-        onStartShouldSetResponder={() => selectedItem !== null}
-        onResponderRelease={handleScreenPress}
       >
         {/* 放置模式提示 */}
         {selectedItem && (
@@ -303,6 +298,17 @@ export default function WorldScreen() {
               <Text style={styles.cancelText}>取消</Text>
             </TouchableOpacity>
           </View>
+        )}
+
+        {/* 放置模式的触摸层 */}
+        {selectedItem && (
+          <View 
+            style={StyleSheet.absoluteFill}
+            onTouchEnd={(e) => {
+              const { locationX, locationY } = e.nativeEvent;
+              handleScreenPress(locationX, locationY);
+            }}
+          />
         )}
 
         {/* 已放置的物品 */}
