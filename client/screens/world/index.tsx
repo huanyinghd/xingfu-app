@@ -84,9 +84,9 @@ const DraggableItem: React.FC<{
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (evt) => {
+      onPanResponderGrant: () => {
         const currentItem = itemRef.current;
-        // 设置初始位置
+        // 设置初始位置为当前物品的绝对位置
         pan.setValue({ x: currentItem.x, y: currentItem.y });
       },
       onPanResponderMove: (evt, gestureState) => {
@@ -98,19 +98,33 @@ const DraggableItem: React.FC<{
       },
       onPanResponderRelease: (evt, gestureState) => {
         const currentItem = itemRef.current;
-        // 计算最终位置
+        // 计算最终位置，考虑安全区域
+        const safeBottom = 50; // 底部安全区域
         const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, currentItem.x + gestureState.dx));
-        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, currentItem.y + gestureState.dy));
+        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - safeBottom, currentItem.y + gestureState.dy));
         // 更新位置
         onPositionChange(currentItem.id, newX, newY);
-        // 设置 pan 的最终值
+        // 设置 pan 的最终值为新位置
         pan.setValue({ x: newX, y: newY });
       },
     })
   ).current;
 
   return (
-    <View style={[styles.itemWrapper, { left: item.x, top: item.y }]}>
+    <Animated.View
+      style={[
+        styles.itemWrapper,
+        {
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          transform: [
+            { translateX: pan.x },
+            { translateY: pan.y },
+          ],
+        },
+      ]}
+    >
       {/* 可拖放的物品 */}
       <Animated.View
         style={[
