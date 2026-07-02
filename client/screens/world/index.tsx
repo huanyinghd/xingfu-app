@@ -84,19 +84,26 @@ const DraggableItem: React.FC<{
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
+      onPanResponderGrant: (evt) => {
         const currentItem = itemRef.current;
+        // 记录拖拽开始时的触摸位置
+        const touchX = evt.nativeEvent.pageX;
+        const touchY = evt.nativeEvent.pageY;
         pan.setOffset({ x: currentItem.x, y: currentItem.y });
         pan.setValue({ x: 0, y: 0 });
+        // 存储初始触摸位置
+        (pan as any)._startTouchX = touchX;
+        (pan as any)._startTouchY = touchY;
       },
       onPanResponderMove: (evt, gestureState) => {
         pan.setValue({ x: gestureState.dx, y: gestureState.dy });
       },
-      onPanResponderRelease: (evt, gestureState) => {
+      onPanResponderRelease: (evt) => {
         pan.flattenOffset();
         const currentItem = itemRef.current;
-        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, currentItem.x + gestureState.dx));
-        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, currentItem.y + gestureState.dy));
+        // 使用触摸的绝对位置
+        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, evt.nativeEvent.pageX - 15));
+        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, evt.nativeEvent.pageY - 15));
         onPositionChange(currentItem.id, newX, newY);
       },
     })
