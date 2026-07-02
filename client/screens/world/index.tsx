@@ -139,6 +139,7 @@ export default function WorldScreen() {
       const placed = await AsyncStorage.getItem('@placed_items');
       
       if (wood) setWoodCount(parseInt(wood));
+      else setWoodCount(3); // 默认3块木头
       if (inv) setInventory(JSON.parse(inv));
       if (placed) setPlacedItems(JSON.parse(placed));
     } catch (e) {
