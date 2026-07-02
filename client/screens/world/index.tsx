@@ -217,9 +217,9 @@ export default function WorldScreen() {
       // 获取点击位置（相对于屏幕）
       const { pageX, pageY } = event.nativeEvent;
       
-      // 计算相对于容器的坐标
-      const x = pageX - containerLayout.x;
-      const y = pageY - containerLayout.y;
+      // 直接使用屏幕坐标，确保在屏幕范围内
+      const x = Math.max(0, Math.min(SCREEN_WIDTH - 30, pageX - 15));
+      const y = Math.max(0, Math.min(SCREEN_HEIGHT - 30, pageY - 15));
       
       const item = inventory.find(i => i.type === selectedItem);
       if (!item || item.count <= 0) return;
@@ -227,8 +227,8 @@ export default function WorldScreen() {
       const newItem: PlacedItem = {
         id: Date.now().toString(),
         type: selectedItem,
-        x: x - 15, // 居中
-        y: y - 15, // 居中
+        x: x,
+        y: y,
       };
 
       const newPlaced = [...placedItems, newItem];
