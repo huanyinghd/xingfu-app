@@ -4,8 +4,6 @@ import {
   StyleSheet, 
   Dimensions, 
   Animated, 
-  Easing, 
-  Image, 
   TouchableOpacity, 
   Text, 
   Modal,
@@ -117,7 +115,6 @@ const PlacedItemView: React.FC<{ item: PlacedItem }> = ({ item }) => {
 export default function WorldScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
-  const swayAnim = React.useRef(new Animated.Value(0)).current;
 
   // 状态
   const [woodCount, setWoodCount] = useState(0);
@@ -157,62 +154,6 @@ export default function WorldScreen() {
       console.error('Failed to save data', e);
     }
   };
-
-  // 草随风摆动动画
-  React.useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(swayAnim, {
-          toValue: 1,
-          duration: 3000,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(swayAnim, {
-          toValue: -1,
-          duration: 3000,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [swayAnim]);
-
-  // 生成草叶数据
-  const grassBlades = React.useMemo(() => {
-    const blades: Array<{ id: number; x: number; height: number; delay: number; color: string; depth: number }> = [];
-    for (let i = 0; i < 80; i++) {
-      blades.push({
-        id: i,
-        x: Math.random() * SCREEN_WIDTH,
-        height: 40 + Math.random() * 80,
-        delay: Math.random() * 2000,
-        color: ['#228B22', '#32CD32', '#2E8B57', '#3CB371', '#66BB6A'][Math.floor(Math.random() * 5)],
-        depth: 0.3 + Math.random() * 0.7,
-      });
-    }
-    return blades;
-  }, []);
-
-  // 生成花朵数据
-  const flowers = React.useMemo(() => {
-    const flws: Array<{ id: number; x: number; delay: number }> = [];
-    for (let i = 0; i < 20; i++) {
-      flws.push({
-        id: i,
-        x: 20 + Math.random() * (SCREEN_WIDTH - 40),
-        delay: i * 200,
-      });
-    }
-    return flws;
-  }, []);
-
-  const rotation = swayAnim.interpolate({
-    inputRange: [-1, 1],
-    outputRange: ['-8deg', '8deg'],
-  });
 
   // 合成物品
   const handleCraft = async (recipe: Recipe) => {
@@ -339,33 +280,6 @@ export default function WorldScreen() {
             ))}
           </View>
         )}
-
-        {/* 草叶 - 近大远小 */}
-        {grassBlades.map((blade) => (
-          <Animated.View
-            key={blade.id}
-            style={[
-              styles.grassBlade,
-              {
-                left: blade.x,
-                height: blade.height * blade.depth,
-                backgroundColor: blade.color,
-                transform: [
-                  { scaleY: blade.depth },
-                  { rotate: rotation },
-                ],
-                opacity: 0.4 + blade.depth * 0.6,
-              },
-            ]}
-          />
-        ))}
-
-        {/* 小房子 */}
-        <Image
-          source={require('@/assets/xiaofangzi.png')}
-          style={styles.houseImage}
-          resizeMode="contain"
-        />
 
         {/* 提示文字 */}
         <View style={styles.tipContainer}>
@@ -597,37 +511,6 @@ const styles = StyleSheet.create({
     height: GRID_SIZE,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  grassBlade: {
-    position: 'absolute',
-    bottom: 0,
-    width: 4,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-    transformOrigin: 'bottom center',
-  },
-  flowerContainer: {
-    position: 'absolute',
-    alignItems: 'center',
-  },
-  flower: {
-    position: 'absolute',
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  flowerCenter: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFD700',
-  },
-  houseImage: {
-    position: 'absolute',
-    bottom: SCREEN_HEIGHT * 0.15,
-    left: SCREEN_WIDTH / 2 - 60,
-    width: 120,
-    height: 120,
   },
   tipContainer: {
     position: 'absolute',
