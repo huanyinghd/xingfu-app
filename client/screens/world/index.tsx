@@ -86,25 +86,25 @@ const DraggableItem: React.FC<{
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: (evt) => {
         const currentItem = itemRef.current;
-        // 记录拖拽开始时的触摸位置
-        const touchX = evt.nativeEvent.pageX;
-        const touchY = evt.nativeEvent.pageY;
-        pan.setOffset({ x: currentItem.x, y: currentItem.y });
-        pan.setValue({ x: 0, y: 0 });
-        // 存储初始触摸位置
-        (pan as any)._startTouchX = touchX;
-        (pan as any)._startTouchY = touchY;
+        // 设置初始位置
+        pan.setValue({ x: currentItem.x, y: currentItem.y });
       },
       onPanResponderMove: (evt, gestureState) => {
-        pan.setValue({ x: gestureState.dx, y: gestureState.dy });
-      },
-      onPanResponderRelease: (evt) => {
-        pan.flattenOffset();
         const currentItem = itemRef.current;
-        // 使用触摸的绝对位置
-        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, evt.nativeEvent.pageX - 15));
-        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, evt.nativeEvent.pageY - 15));
+        // 直接设置绝对位置
+        const newX = currentItem.x + gestureState.dx;
+        const newY = currentItem.y + gestureState.dy;
+        pan.setValue({ x: newX, y: newY });
+      },
+      onPanResponderRelease: (evt, gestureState) => {
+        const currentItem = itemRef.current;
+        // 计算最终位置
+        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, currentItem.x + gestureState.dx));
+        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, currentItem.y + gestureState.dy));
+        // 更新位置
         onPositionChange(currentItem.id, newX, newY);
+        // 设置 pan 的最终值
+        pan.setValue({ x: newX, y: newY });
       },
     })
   ).current;
