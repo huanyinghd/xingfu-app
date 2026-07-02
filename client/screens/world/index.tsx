@@ -1,13 +1,11 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   View, 
   StyleSheet, 
   Dimensions, 
-  Animated, 
   TouchableOpacity, 
   Text, 
   Modal,
-  PanResponder,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,37 +46,16 @@ const RECIPES: Recipe[] = [
   { id: 'tree', name: '小树', emoji: '🌳', result: 'tree', cost: 5 },
 ];
 
-// 可拖放的物品组件
-const DraggableItem: React.FC<{ 
-  item: PlacedItem; 
-  onMove: (id: string, x: number, y: number) => void;
-}> = ({ item, onMove }) => {
-  const pan = useRef(new Animated.ValueXY()).current;
-  const [position, setPosition] = useState({ x: item.x, y: item.y });
-
-  useEffect(() => {
-    pan.setValue({ x: item.x, y: item.y });
-    setPosition({ x: item.x, y: item.y });
-  }, [item.x, item.y, pan]);
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (_, gesture) => {
-        pan.setValue({
-          x: position.x + gesture.dx,
-          y: position.y + gesture.dy,
-        });
-      },
-      onPanResponderRelease: (_, gesture) => {
-        const newX = position.x + gesture.dx;
-        const newY = position.y + gesture.dy;
-        setPosition({ x: newX, y: newY });
-        onMove(item.id, newX, newY);
-      },
-    })
-  ).current;
+// 物品组件
+const PlacedItemView: React.FC<{ 
+  item: PlacedItem;
+  isSelected: boolean;
+  isMoving: boolean;
+  onSelect: (id: string) => void;
+  onStartMove: (id: string) => void;
+  onDelete: (id: string) => void;
+}> = ({ item, isSelected, isMoving, onSelect, onStartMove, onDelete }) => {
+  const [showMenu, setShowMenu] = useState(false);
 
   // 根据物品类型显示不同颜色
   const getColor = () => {
@@ -90,19 +67,54 @@ const DraggableItem: React.FC<{
     }
   };
 
+  // 点击三角形
+  const handlePress = () => {
+    if (isMoving) return; // 移动模式下不响应
+    setShowMenu(!showMenu);
+  };
+
+  // 开始移动
+  const handleStartMove = () => {
+    onStartMove(item.id);
+    setShowMenu(false);
+  };
+
+  // 删除物品
+  const handleDelete = () => {
+    onDelete(item.id);
+    setShowMenu(false);
+  };
+
   return (
-    <Animated.View
-      {...panResponder.panHandlers}
-      style={[
-        styles.draggableItem,
-        {
-          transform: pan.getTranslateTransform(),
-        },
-      ]}
-    >
-      {/* 三角形占位 */}
-      <View style={[styles.triangle, { borderLeftColor: getColor() }]} />
-    </Animated.View>
+    <View style={styles.itemWrapper}>
+      {/* 三角形 */}
+      <TouchableOpacity
+        style={[
+          styles.draggableItem,
+          { left: item.x, top: item.y },
+          isSelected && styles.selectedItem,
+          isMoving && styles.movingItem,
+        ]}
+        onPress={handlePress}
+        activeOpacity={0.8}
+      >
+        <View style={[styles.triangle, { borderLeftColor: getColor() }]} />
+      </TouchableOpacity>
+
+      {/* 操作菜单 */}
+      {showMenu && !isMoving && (
+        <View style={[styles.menu, { left: item.x + 35, top: item.y }]}>
+          <TouchableOpacity style={styles.menuItem} onPress={handleStartMove}>
+            <Feather name="move" size={16} color="#5D4E37" />
+            <Text style={styles.menuText}>移动</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.menuItem, styles.deleteMenuItem]} onPress={handleDelete}>
+            <Feather name="trash-2" size={16} color="#FF6B6B" />
+            <Text style={styles.deleteText}>删除</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
   );
 };
 
@@ -117,6 +129,7 @@ export default function WorldScreen() {
   const [showInventory, setShowInventory] = useState(false);
   const [showCraftModal, setShowCraftModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<PlaceableItem | null>(null);
+  const [movingItemId, setMovingItemId] = useState<string | null>(null);
 
   // 加载数据
   useEffect(() => {
@@ -182,39 +195,62 @@ export default function WorldScreen() {
     }
   };
 
-  // 点击屏幕放置物品
+  // 点击屏幕放置物品或移动物品
   const handleScreenPress = (event: any) => {
-    if (!selectedItem) return;
-
     const { locationX, locationY } = event.nativeEvent;
-    const item = inventory.find(i => i.type === selectedItem);
-    if (!item || item.count <= 0) return;
+    
+    // 如果正在移动物品
+    if (movingItemId) {
+      const newPlaced = placedItems.map(item => 
+        item.id === movingItemId 
+          ? { ...item, x: locationX - 15, y: locationY - 15 }
+          : item
+      );
+      setPlacedItems(newPlaced);
+      setMovingItemId(null);
+      saveData(woodCount, inventory, newPlaced);
+      return;
+    }
+    
+    // 如果正在放置新物品
+    if (selectedItem) {
+      const item = inventory.find(i => i.type === selectedItem);
+      if (!item || item.count <= 0) return;
 
-    const newItem: PlacedItem = {
-      id: Date.now().toString(),
-      type: selectedItem,
-      x: locationX - 15, // 居中
-      y: locationY - 15,
-    };
+      const newItem: PlacedItem = {
+        id: Date.now().toString(),
+        type: selectedItem,
+        x: locationX - 15, // 居中
+        y: locationY - 15,
+      };
 
-    const newPlaced = [...placedItems, newItem];
-    const newInv = inventory.map(i => 
-      i.type === selectedItem ? { ...i, count: i.count - 1 } : i
-    ).filter(i => i.count > 0);
+      const newPlaced = [...placedItems, newItem];
+      const newInv = inventory.map(i => 
+        i.type === selectedItem ? { ...i, count: i.count - 1 } : i
+      ).filter(i => i.count > 0);
 
-    setPlacedItems(newPlaced);
-    setInventory(newInv);
-    setSelectedItem(null);
-    saveData(woodCount, newInv, newPlaced);
+      setPlacedItems(newPlaced);
+      setInventory(newInv);
+      setSelectedItem(null);
+      saveData(woodCount, newInv, newPlaced);
+    }
   };
 
-  // 移动已放置的物品
-  const handleItemMove = async (id: string, x: number, y: number) => {
-    const newPlaced = placedItems.map(item => 
-      item.id === id ? { ...item, x, y } : item
-    );
+  // 开始移动物品
+  const handleStartMove = (id: string) => {
+    setMovingItemId(id);
+  };
+
+  // 删除已放置的物品
+  const handleItemDelete = async (id: string) => {
+    const newPlaced = placedItems.filter(item => item.id !== id);
     setPlacedItems(newPlaced);
     await saveData(woodCount, inventory, newPlaced);
+  };
+
+  // 取消移动
+  const handleCancelMove = () => {
+    setMovingItemId(null);
   };
 
   return (
@@ -236,12 +272,16 @@ export default function WorldScreen() {
         activeOpacity={1}
         onPress={handleScreenPress}
       >
-        {/* 已放置的物品（可拖放） */}
+        {/* 已放置的物品 */}
         {placedItems.map((item) => (
-          <DraggableItem 
+          <PlacedItemView 
             key={item.id} 
             item={item} 
-            onMove={handleItemMove}
+            isSelected={item.id === movingItemId}
+            isMoving={item.id === movingItemId}
+            onSelect={() => {}}
+            onStartMove={handleStartMove}
+            onDelete={handleItemDelete}
           />
         ))}
 
@@ -250,6 +290,16 @@ export default function WorldScreen() {
           <View style={styles.placementHint}>
             <Text style={styles.hintText}>点击屏幕任意位置放置</Text>
             <TouchableOpacity onPress={() => setSelectedItem(null)}>
+              <Text style={styles.cancelText}>取消</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* 移动模式提示 */}
+        {movingItemId && (
+          <View style={styles.placementHint}>
+            <Text style={styles.hintText}>点击屏幕任意位置移动</Text>
+            <TouchableOpacity onPress={handleCancelMove}>
               <Text style={styles.cancelText}>取消</Text>
             </TouchableOpacity>
           </View>
@@ -316,13 +366,13 @@ export default function WorldScreen() {
                   >
                     <View style={styles.itemIconContainer}>
                       {item.type === 'fence' && (
-                        <View style={[styles.triangle, { borderLeftColor: '#8B6914' }]} />
+                        <View style={[styles.triangleSmall, { borderLeftColor: '#8B6914' }]} />
                       )}
                       {item.type === 'flower' && (
-                        <View style={[styles.triangle, { borderLeftColor: '#FF69B4' }]} />
+                        <View style={[styles.triangleSmall, { borderLeftColor: '#FF69B4' }]} />
                       )}
                       {item.type === 'tree' && (
-                        <View style={[styles.triangle, { borderLeftColor: '#228B22' }]} />
+                        <View style={[styles.triangleSmall, { borderLeftColor: '#228B22' }]} />
                       )}
                     </View>
                     <View style={styles.itemInfo}>
@@ -392,7 +442,7 @@ export default function WorldScreen() {
                     <Text style={styles.recipeName}>{recipe.name}</Text>
                     <Text style={styles.recipeCost}>需要 {recipe.cost} 木头</Text>
                   </View>
-                  <View style={styles.triangleSmall}>
+                  <View style={styles.trianglePreview}>
                     <View style={[styles.triangleSmall, { 
                       borderLeftColor: recipe.result === 'fence' ? '#8B6914' : 
                                        recipe.result === 'flower' ? '#FF69B4' : '#228B22' 
@@ -430,13 +480,22 @@ const styles = StyleSheet.create({
   touchArea: {
     flex: 1,
   },
-  // 可拖放物品
+  // 物品
+  itemWrapper: {
+    position: 'absolute',
+  },
   draggableItem: {
     position: 'absolute',
     width: 30,
     height: 30,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  selectedItem: {
+    opacity: 0.7,
+  },
+  movingItem: {
+    opacity: 0.5,
   },
   // 三角形
   triangle: {
@@ -451,7 +510,51 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderBottomColor: 'transparent',
   },
-  // 放置提示
+  triangleSmall: {
+    width: 0,
+    height: 0,
+    backgroundColor: 'transparent',
+    borderStyle: 'solid',
+    borderLeftWidth: 10,
+    borderRightWidth: 10,
+    borderBottomWidth: 17,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: 'transparent',
+  },
+  // 操作菜单
+  menu: {
+    position: 'absolute',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: 10,
+    padding: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 5,
+    zIndex: 100,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  menuText: {
+    fontSize: 14,
+    color: '#5D4E37',
+  },
+  deleteMenuItem: {
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  deleteText: {
+    fontSize: 14,
+    color: '#FF6B6B',
+  },
+  // 放置/移动提示
   placementHint: {
     position: 'absolute',
     bottom: 100,
@@ -665,7 +768,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#8B7355',
   },
-  triangleSmall: {
+  trianglePreview: {
     width: 30,
     height: 30,
     justifyContent: 'center',
