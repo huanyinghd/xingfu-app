@@ -8,7 +8,6 @@ import {
   Modal,
   PanResponder,
   Animated,
-  LayoutChangeEvent,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -96,7 +95,7 @@ const DraggableItem: React.FC<{
 
   return (
     <View style={[styles.itemWrapper, { left: item.x, top: item.y }]}>
-      {/* 可拖放的物品 - 使用绝对定位 */}
+      {/* 可拖放的物品 */}
       <Animated.View
         style={[
           styles.draggableItem,
@@ -202,31 +201,32 @@ export default function WorldScreen() {
     setShowInventory(false);
   };
 
-  // 点击屏幕放置物品 - 使用 TouchableOpacity 的 onPress 事件
-  const handleScreenPress = (event: any) => {
-    if (selectedItem) {
-      // 获取点击位置
-      const { locationX, locationY } = event.nativeEvent;
-      
-      // 确保在屏幕范围内
-      const finalX = Math.max(0, Math.min(SCREEN_WIDTH - 30, locationX - 15));
-      const finalY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, locationY - 15));
-      
-      const newItem: PlacedItem = {
-        id: Date.now().toString(),
-        type: selectedItem,
-        x: finalX,
-        y: finalY,
-      };
+  // 使用 PanResponder 处理整个屏幕的触摸
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: (evt) => {
+        if (selectedItem) {
+          const { locationX, locationY } = evt.nativeEvent;
+          const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, locationX - 15));
+          const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, locationY - 15));
+          
+          const newItem: PlacedItem = {
+            id: Date.now().toString(),
+            type: selectedItem,
+            x: newX,
+            y: newY,
+          };
 
-      const newPlaced = [...placedItems, newItem];
-      
-      // 无限栅栏模式：不消耗库存
-      setPlacedItems(newPlaced);
-      setSelectedItem(null);
-      saveData(woodCount, inventory, newPlaced);
-    }
-  };
+          const newPlaced = [...placedItems, newItem];
+          setPlacedItems(newPlaced);
+          setSelectedItem(null);
+          saveData(woodCount, inventory, newPlaced);
+        }
+      },
+      onMoveShouldSetPanResponder: () => false,
+    })
+  ).current;
 
   // 更新物品位置
   const handlePositionChange = (id: string, x: number, y: number) => {
@@ -273,8 +273,11 @@ export default function WorldScreen() {
         <Text style={styles.woodCount}>🪵 {woodCount}</Text>
       </TouchableOpacity>
 
-      {/* 可放置区域 - 整个屏幕 */}
-      <View style={styles.placeArea}>
+      {/* 可放置区域 - 整个屏幕，使用 PanResponder */}
+      <View 
+        style={styles.placeArea}
+        {...(selectedItem ? panResponder.panHandlers : {})}
+      >
         {/* 放置模式提示 */}
         {selectedItem && (
           <View style={styles.placementHint}>
@@ -283,15 +286,6 @@ export default function WorldScreen() {
               <Text style={styles.cancelText}>取消</Text>
             </TouchableOpacity>
           </View>
-        )}
-
-        {/* 放置模式的触摸层 - 使用 TouchableOpacity */}
-        {selectedItem && (
-          <TouchableOpacity 
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={handleScreenPress}
-          />
         )}
 
         {/* 已放置的物品 */}
