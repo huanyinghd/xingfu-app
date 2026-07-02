@@ -97,18 +97,19 @@ const PlacedItemView: React.FC<{ item: PlacedItem }> = ({ item }) => {
   const x = item.col * GRID_SIZE;
   const y = SCREEN_HEIGHT * 0.65 + item.row * GRID_SIZE;
 
-  const getEmoji = () => {
+  // 根据物品类型显示不同颜色的方块
+  const getBlockColor = () => {
     switch (item.type) {
-      case 'fence': return '🏗️';
-      case 'flower': return '🌸';
-      case 'tree': return '🌳';
-      default: return '📦';
+      case 'fence': return '#8B6914';    // 栅栏 - 棕色
+      case 'flower': return '#FF69B4';   // 花朵 - 粉色
+      case 'tree': return '#228B22';     // 小树 - 绿色
+      default: return '#8B6914';
     }
   };
 
   return (
     <View style={[styles.placedItem, { left: x, top: y }]}>
-      <Text style={styles.placedItemEmoji}>{getEmoji()}</Text>
+      <View style={[styles.block, { backgroundColor: getBlockColor() }]} />
     </View>
   );
 };
@@ -293,9 +294,9 @@ export default function WorldScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 天空渐变 */}
+      {/* 绿色渐变背景 */}
       <LinearGradient
-        colors={['#87CEEB', '#98D8C8', '#90EE90']}
+        colors={['#7CB342', '#8BC34A', '#9CCC65']}
         style={StyleSheet.absoluteFill}
       />
 
@@ -306,22 +307,6 @@ export default function WorldScreen() {
       >
         <Feather name="chevron-left" size={24} color="#5D4E37" />
       </TouchableOpacity>
-
-      {/* 云朵 */}
-      <View style={[styles.cloud, { top: insets.top + 30, left: 30 }]}>
-        <View style={styles.cloudBall} />
-        <View style={[styles.cloudBall, styles.cloudBall2]} />
-        <View style={[styles.cloudBall, styles.cloudBall3]} />
-      </View>
-      <View style={[styles.cloud, { top: insets.top + 60, right: 50 }]}>
-        <View style={[styles.cloudBall, { width: 30, height: 20 }]} />
-        <View style={[styles.cloudBall, styles.cloudBall2, { width: 25, height: 18 }]} />
-      </View>
-
-      {/* 花朵 - 透视感 */}
-      {flowers.map((flower) => (
-        <Flower key={flower.id} x={flower.x} delay={flower.delay} />
-      ))}
 
       {/* 已放置的物品 */}
       {placedItems.map((item) => (
@@ -665,6 +650,18 @@ const styles = StyleSheet.create({
     height: GRID_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  block: {
+    width: GRID_SIZE - 8,
+    height: GRID_SIZE - 8,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.3)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 3,
   },
   placedItemEmoji: {
     fontSize: 28,
