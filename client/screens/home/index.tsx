@@ -8,7 +8,6 @@ import {
   Dimensions,
   Animated,
   Easing,
-  Image,
   Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -79,24 +78,24 @@ const Star: React.FC<StarProps> = ({ x, y, size, opacity, delay }) => {
   );
 };
 
-// 磨砂玻璃按钮组件
-const FrostedButton: React.FC<{
+// 数据卡片组件
+const StatCard: React.FC<{
   icon: string;
   label: string;
+  value: number | string;
   color: string;
   onPress: () => void;
-}> = ({ icon, label, color, onPress }) => (
-  <TouchableOpacity
-    style={styles.frostedButton}
+}> = ({ icon, label, value, color, onPress }) => (
+  <TouchableOpacity 
+    style={[styles.statCard, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}
     activeOpacity={0.7}
     onPress={onPress}
   >
-    <View style={styles.frostedButtonContent}>
-      <View style={[styles.frostedIconContainer, { backgroundColor: color + '30' }]}>
-        <Feather name={icon as any} size={24} color={color} />
-      </View>
-      <Text style={styles.frostedButtonLabel}>{label}</Text>
+    <View style={[styles.statIconContainer, { backgroundColor: color + '20' }]}>
+      <Feather name={icon as any} size={20} color={color} />
     </View>
+    <Text style={[styles.statValue, { color }]}>{value}</Text>
+    <Text style={styles.statLabel}>{label}</Text>
   </TouchableOpacity>
 );
 
@@ -130,20 +129,6 @@ export default function HomeScreen() {
 
   const badge = getBadgeLevel(streak);
 
-  // 快捷操作 - 原木奶油风配色
-  const quickActions = [
-    { icon: 'star', label: '我的灵感', color: '#D4A574', route: '/ideas' },  // 原木色
-    { icon: 'edit-3', label: '笔记', color: '#8FB996', route: '/notes' },    // 自然绿
-    { icon: 'check-square', label: '待办', color: '#B8C5D6', route: '/todos' }, // 浅蓝灰
-  ];
-
-  // 灵感空间卡片 - 原木奶油风配色
-  const spaceCards = [
-    { icon: 'book-open', label: '笔记', count: statsData.notesCount, color: '#8FB996', route: '/notes' },
-    { icon: 'check-circle', label: '待办', count: `${statsData.completedTodosCount}/${statsData.todosCount}`, color: '#D4A574', route: '/todos' },
-    { icon: 'calendar', label: '日历', color: '#E8B87A', route: '/calendar' },
-  ];
-
   return (
     <View style={styles.container}>
       {/* 背景 - 清新原木奶油风 */}
@@ -161,10 +146,10 @@ export default function HomeScreen() {
 
       <ScrollView 
         style={styles.scrollView}
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 100 }}
+        contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* 头部 */}
+        {/* 顶部区域 - 问候语 + 日期 + 打卡徽章 */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={[styles.greeting, { color: colors.foreground }]}>
@@ -177,7 +162,7 @@ export default function HomeScreen() {
           
           {/* 打卡徽章 */}
           {streak >= 3 && (
-            <View style={[styles.badge, { backgroundColor: colors.surface }]}>
+            <View style={[styles.badge, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}>
               <Text style={styles.badgeEmoji}>{badge.emoji}</Text>
               <Text style={[styles.badgeText, { color: colors.foreground }]}>
                 {streak}天
@@ -186,123 +171,154 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* 每日一言 */}
-        <View style={[styles.quoteCard, { backgroundColor: colors.surface }]}>
+        {/* 每日一言卡片 */}
+        <View style={[styles.quoteCard, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}>
           <Text style={styles.quoteEmoji}>{dailyQuote.emoji}</Text>
           <Text style={[styles.quoteText, { color: colors.foreground }]}>
             {dailyQuote.content}
           </Text>
         </View>
 
-        {/* 捕捉灵感 - 大卡片 */}
+        {/* 捕捉灵感 - 大卡片（突出显示） */}
         <View style={styles.section}>
           <TouchableOpacity 
             style={[styles.inspirationCard, { 
-              backgroundColor: colors.surface,
-              borderColor: '#D4A574',  // 原木色边框
-              borderWidth: 2,
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
             }]}
             activeOpacity={0.8}
             onPress={() => router.push('/ideas')}
           >
-            <View style={styles.inspirationCardContent}>
-              <View style={styles.inspirationCardLeft}>
-                <Text style={styles.inspirationEmoji}>✨</Text>
+            <LinearGradient
+              colors={['#D4A574', '#E8B87A']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.inspirationGradient}
+            >
+              <View style={styles.inspirationCardContent}>
+                <View style={styles.inspirationCardLeft}>
+                  <Text style={styles.inspirationEmoji}>✨</Text>
+                </View>
+                <View style={styles.inspirationCardRight}>
+                  <Text style={styles.inspirationTitle}>捕捉灵感</Text>
+                  <Text style={styles.inspirationDesc}>
+                    记录一闪而过的想法 ({statsData.ideasCount})
+                  </Text>
+                </View>
+                <Feather name="arrow-right" size={24} color="#FFF" />
               </View>
-              <View style={styles.inspirationCardRight}>
-                <Text style={[styles.inspirationTitle, { color: colors.foreground }]}>
-                  捕捉灵感
-                </Text>
-                <Text style={[styles.inspirationDesc, { color: colors.muted }]}>
-                  记录一闪而过的想法 ({statsData.ideasCount})
-                </Text>
-              </View>
-              <Text style={[styles.inspirationArrow, { color: '#D4A574' }]}>→</Text>
-            </View>
+            </LinearGradient>
           </TouchableOpacity>
         </View>
 
-        {/* 磨砂玻璃快捷操作 - 原木奶油风 */}
-        <View style={styles.frostedActions}>
-          <FrostedButton 
-            icon="star" 
-            label="我的灵感" 
-            color="#D4A574" 
-            onPress={() => router.push('/ideas')} 
-          />
-          <FrostedButton 
-            icon="edit-3" 
-            label="笔记" 
-            color="#8FB996" 
-            onPress={() => router.push('/notes')} 
-          />
-          <FrostedButton 
-            icon="check-square" 
-            label="待办" 
-            color="#B8C5D6" 
-            onPress={() => router.push('/todos')} 
-          />
+        {/* 快捷操作 - 磨砂玻璃按钮 */}
+        <View style={styles.section}>
+          <View style={styles.quickActions}>
+            <TouchableOpacity 
+              style={[styles.quickButton, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}
+              activeOpacity={0.7}
+              onPress={() => router.push('/notes')}
+            >
+              <View style={[styles.quickIconContainer, { backgroundColor: '#8FB99620' }]}>
+                <Feather name="edit-3" size={22} color="#8FB996" />
+              </View>
+              <Text style={[styles.quickLabel, { color: colors.foreground }]}>笔记</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.quickButton, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}
+              activeOpacity={0.7}
+              onPress={() => router.push('/todos')}
+            >
+              <View style={[styles.quickIconContainer, { backgroundColor: '#B8C5D620' }]}>
+                <Feather name="check-square" size={22} color="#B8C5D6" />
+              </View>
+              <Text style={[styles.quickLabel, { color: colors.foreground }]}>待办</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.quickButton, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}
+              activeOpacity={0.7}
+              onPress={() => router.push('/calendar')}
+            >
+              <View style={[styles.quickIconContainer, { backgroundColor: '#E8B87A20' }]}>
+                <Feather name="calendar" size={22} color="#E8B87A" />
+              </View>
+              <Text style={[styles.quickLabel, { color: colors.foreground }]}>日历</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* 我的灵感世界 - 新增模块 */}
+        {/* 数据概览 - 三个小卡片 */}
+        <View style={styles.section}>
+          <View style={styles.statsGrid}>
+            <StatCard 
+              icon="star" 
+              label="灵感" 
+              value={statsData.ideasCount} 
+              color="#D4A574"
+              onPress={() => router.push('/ideas')}
+            />
+            <StatCard 
+              icon="book-open" 
+              label="笔记" 
+              value={statsData.notesCount} 
+              color="#8FB996"
+              onPress={() => router.push('/notes')}
+            />
+            <StatCard 
+              icon="check-circle" 
+              label="待办" 
+              value={`${statsData.completedTodosCount}/${statsData.todosCount}`} 
+              color="#B8C5D6"
+              onPress={() => router.push('/todos')}
+            />
+          </View>
+        </View>
+
+        {/* 我的灵感世界 - 入口卡片 */}
         <View style={styles.section}>
           <TouchableOpacity 
-            style={[styles.worldCard, { backgroundColor: colors.surface }]}
+            style={[styles.worldCard, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
             activeOpacity={0.8}
             onPress={() => router.push('/world')}
           >
-            <Image 
-              source={require('@/assets/xiaofangzi.png')} 
-              style={styles.worldImage}
-              resizeMode="cover"
-            />
-            <View style={styles.worldOverlay}>
-              <Text style={styles.worldTitle}>我的灵感世界</Text>
-              <Text style={styles.worldSubtitle}>探索你创造的灵感天地</Text>
+            <View style={styles.worldCardContent}>
+              <View style={[styles.worldIconContainer, { backgroundColor: '#8FB99620' }]}>
+                <Text style={styles.worldIcon}>🌿</Text>
+              </View>
+              <View style={styles.worldTextContainer}>
+                <Text style={[styles.worldTitle, { color: colors.foreground }]}>
+                  我的灵感世界
+                </Text>
+                <Text style={[styles.worldSubtitle, { color: colors.muted }]}>
+                  探索你创造的灵感天地
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={20} color={colors.muted} />
             </View>
           </TouchableOpacity>
-        </View>
-
-        {/* 次要卡片网格 */}
-        <View style={styles.section}>
-          <View style={styles.cardGrid}>
-            {spaceCards.map((card, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[styles.smallCard, { backgroundColor: colors.surface }]}
-                activeOpacity={0.8}
-                onPress={() => router.push(card.route)}
-              >
-                <View style={[styles.smallCardIcon, { backgroundColor: card.color + '20' }]}>
-                  <Feather name={card.icon as any} size={18} color={card.color} />
-                </View>
-                <Text style={[styles.smallCardLabel, { color: colors.foreground }]}>
-                  {card.label}
-                </Text>
-                {card.count !== undefined && (
-                  <Text style={[styles.smallCardCount, { color: colors.muted }]}>
-                    {card.count}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
         </View>
 
         {/* 底部工具栏 */}
         <View style={styles.bottomToolbar}>
           <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/inventory')}>
-            <Image source={require('@/assets/beibao.jpeg')} style={styles.toolIcon} />
+            <View style={[styles.toolIconContainer, { backgroundColor: '#D4A57420' }]}>
+              <Feather name="package" size={20} color="#D4A574" />
+            </View>
             <Text style={[styles.toolLabel, { color: colors.muted }]}>背包</Text>
           </TouchableOpacity>
           
           <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/trash')}>
-            <Feather name="trash-2" size={22} color={colors.muted} />
+            <View style={[styles.toolIconContainer, { backgroundColor: '#A89B8C20' }]}>
+              <Feather name="trash-2" size={20} color="#A89B8C" />
+            </View>
             <Text style={[styles.toolLabel, { color: colors.muted }]}>回收站</Text>
           </TouchableOpacity>
           
           <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/lock')}>
-            <Feather name="lock" size={22} color={colors.muted} />
+            <View style={[styles.toolIconContainer, { backgroundColor: '#8FB99620' }]}>
+              <Feather name="lock" size={20} color="#8FB996" />
+            </View>
             <Text style={[styles.toolLabel, { color: colors.muted }]}>隐私锁</Text>
           </TouchableOpacity>
         </View>
@@ -323,29 +339,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
   },
-  sunContainer: {
-    position: 'absolute',
-    top: 100,
-    right: 20,
-    opacity: 0.3,
-  },
-  sunEmoji: {
-    fontSize: 80,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 16,
   },
   headerLeft: {
     flex: 1,
   },
   greeting: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: 26,
+    fontWeight: '700',
     marginBottom: 4,
   },
   subtitle: {
@@ -354,67 +361,70 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    shadowColor: '#D4A574',  // 原木色阴影
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 24,
+    shadowColor: '#D4A574',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   badgeEmoji: {
     fontSize: 18,
-    marginRight: 4,
+    marginRight: 6,
   },
   badgeText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   quoteCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 20,
-    marginVertical: 16,
-    padding: 16,
-    borderRadius: 16,
-    shadowColor: '#8B7355',  // 温暖棕色阴影
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
+    marginHorizontal: 24,
+    marginVertical: 12,
+    padding: 18,
+    borderRadius: 20,
+    shadowColor: '#8B7355',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
     elevation: 2,
   },
   quoteEmoji: {
-    fontSize: 24,
-    marginRight: 12,
+    fontSize: 28,
+    marginRight: 14,
   },
   quoteText: {
     flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
   },
   section: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     marginBottom: 20,
   },
   inspirationCard: {
     borderRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#D4A574',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  inspirationGradient: {
     padding: 24,
-    shadowColor: '#8B7355',  // 温暖棕色阴影
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 4,
   },
   inspirationCardContent: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   inspirationCardLeft: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(212, 165, 116, 0.2)',  // 原木色半透明
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
@@ -427,141 +437,134 @@ const styles = StyleSheet.create({
   },
   inspirationTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: '#FFF',
     marginBottom: 4,
   },
   inspirationDesc: {
     fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.85)',
   },
-  inspirationArrow: {
-    fontSize: 24,
-    color: '#D4A574',  // 原木色
-  },
-  frostedActions: {
+  quickActions: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 20,
-    marginBottom: 24,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#8B7355',  // 温暖棕色阴影
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 4,
-      },
-    }),
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  frostedButton: {
+  quickButton: {
     flex: 1,
-    marginHorizontal: 6,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 252, 245, 0.9)',  // 奶油色半透明
-    overflow: 'hidden',
-  },
-  frostedButtonContent: {
     alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 8,
+    paddingVertical: 20,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    shadowColor: '#8B7355',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
   },
-  frostedIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  quickIconContainer: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  frostedButtonLabel: {
-    fontSize: 12,
+  quickLabel: {
+    fontSize: 14,
     fontWeight: '600',
-    color: '#5D4E37',  // 温暖深棕
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 18,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    shadowColor: '#8B7355',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  statIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  statValue: {
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#A89B8C',
   },
   worldCard: {
     borderRadius: 20,
-    overflow: 'hidden',
-    shadowColor: '#000',
+    padding: 18,
+    shadowColor: '#8B7355',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.08,
     shadowRadius: 12,
-    elevation: 4,
+    elevation: 2,
   },
-  worldImage: {
-    width: '100%',
-    height: 160,
-  },
-  worldOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 16,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-  },
-  worldTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#FFF',
-  },
-  worldSubtitle: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.8)',
-    marginTop: 2,
-  },
-  cardGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -6,
-  },
-  smallCard: {
-    width: '47%',
-    marginHorizontal: '1.5%',
-    marginBottom: 12,
-    padding: 16,
-    borderRadius: 16,
+  worldCardContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#8B7355',  // 温暖棕色阴影
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 1,
   },
-  smallCardIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  worldIconContainer: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
-  smallCardLabel: {
+  worldIcon: {
+    fontSize: 26,
+  },
+  worldTextContainer: {
     flex: 1,
-    fontSize: 14,
-    fontWeight: '500',
   },
-  smallCardCount: {
-    fontSize: 12,
+  worldTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  worldSubtitle: {
+    fontSize: 13,
   },
   bottomToolbar: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    marginTop: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 24,
+    marginTop: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    marginHorizontal: 24,
+    borderRadius: 20,
   },
   toolItem: {
     alignItems: 'center',
   },
-  toolIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 4,
+  toolIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
   },
   toolLabel: {
     fontSize: 12,
-    marginTop: 4,
   },
 });
