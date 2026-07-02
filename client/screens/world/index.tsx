@@ -154,12 +154,13 @@ export default function WorldScreen() {
 
   const loadData = async () => {
     try {
-      const wood = await AsyncStorage.getItem('@wood_count');
-      const inv = await AsyncStorage.getItem('@world_inventory');
+      // 强制重置木头数量为3
+      setWoodCount(3);
+      await AsyncStorage.setItem('@wood_count', '3');
       
-      if (wood) setWoodCount(parseInt(wood));
-      else setWoodCount(3); // 默认3块木头
+      const inv = await AsyncStorage.getItem('@world_inventory');
       if (inv) setInventory(JSON.parse(inv));
+      
       // 清空已放置的物品
       setPlacedItems([]);
       await AsyncStorage.setItem('@placed_items', '[]');
