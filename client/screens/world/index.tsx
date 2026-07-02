@@ -56,6 +56,12 @@ const DraggableItem: React.FC<{
 }> = ({ item, onPositionChange, onDelete }) => {
   const pan = useRef(new Animated.ValueXY()).current;
   const [showMenu, setShowMenu] = useState(false);
+  
+  // 使用 ref 存储最新的 item，避免闭包问题
+  const itemRef = useRef(item);
+  useEffect(() => {
+    itemRef.current = item;
+  }, [item]);
 
   // 根据物品类型显示不同颜色
   const getColor = () => {
@@ -70,7 +76,7 @@ const DraggableItem: React.FC<{
   // 初始化位置
   useEffect(() => {
     pan.setValue({ x: item.x, y: item.y });
-  }, [item.x, item.y]);
+  }, [item.x, item.y, pan]);
 
   // PanResponder 配置 - 只处理拖放
   const panResponder = useRef(
@@ -78,7 +84,8 @@ const DraggableItem: React.FC<{
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
-        pan.setOffset({ x: item.x, y: item.y });
+        const currentItem = itemRef.current;
+        pan.setOffset({ x: currentItem.x, y: currentItem.y });
         pan.setValue({ x: 0, y: 0 });
       },
       onPanResponderMove: (evt, gestureState) => {
@@ -86,9 +93,10 @@ const DraggableItem: React.FC<{
       },
       onPanResponderRelease: (evt, gestureState) => {
         pan.flattenOffset();
-        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, item.x + gestureState.dx));
-        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, item.y + gestureState.dy));
-        onPositionChange(item.id, newX, newY);
+        const currentItem = itemRef.current;
+        const newX = Math.max(0, Math.min(SCREEN_WIDTH - 30, currentItem.x + gestureState.dx));
+        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - 30, currentItem.y + gestureState.dy));
+        onPositionChange(currentItem.id, newX, newY);
       },
     })
   ).current;
