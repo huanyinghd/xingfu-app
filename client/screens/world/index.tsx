@@ -15,7 +15,7 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { Feather } from '@expo/vector-icons';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const ITEM_SIZE = 40;
+const ITEM_SIZE = 44;
 
 // ---- 类型 ----
 type PlaceableItem = 'fence' | 'flower' | 'tree';
@@ -46,33 +46,14 @@ const RECIPES: Recipe[] = [
   { id: 'tree', name: '小树', emoji: '🌳', result: 'tree', cost: 5 },
 ];
 
-// 辅助函数
-const getItemColor = (type: PlaceableItem) => {
-  switch (type) {
-    case 'fence': return '#8B6914';
-    case 'flower': return '#FF69B4';
-    case 'tree': return '#228B22';
-    default: return '#8B6914';
-  }
-};
+const getItemColor = (t: PlaceableItem) =>
+  t === 'fence' ? '#8B6914' : t === 'flower' ? '#FF69B4' : '#228B22';
 
-const getItemEmoji = (type: PlaceableItem) => {
-  switch (type) {
-    case 'fence': return '🏗️';
-    case 'flower': return '🌸';
-    case 'tree': return '🌳';
-    default: return '📦';
-  }
-};
+const getItemEmoji = (t: PlaceableItem) =>
+  t === 'fence' ? '🏗️' : t === 'flower' ? '🌸' : '🌳';
 
-const getItemLabel = (type: PlaceableItem) => {
-  switch (type) {
-    case 'fence': return '栅栏';
-    case 'flower': return '花朵';
-    case 'tree': return '小树';
-    default: return '物品';
-  }
-};
+const getItemLabel = (t: PlaceableItem) =>
+  t === 'fence' ? '栅栏' : t === 'flower' ? '花朵' : '小树';
 
 // ============================================================
 // DraggableItem
@@ -84,106 +65,99 @@ const DraggableItem: React.FC<{
 }> = ({ item, onPositionChange, onDelete }) => {
   const [pos, setPos] = useState({ x: item.x, y: item.y });
   const [showMenu, setShowMenu] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
+  // ref 存所有可变值
   const itemRef = useRef(item);
   const posRef = useRef(pos);
-  const onPositionChangeRef = useRef(onPositionChange);
-  const showMenuRef = useRef(showMenu);
-  const hasMovedRef = useRef(false);
+  const cbRef = useRef(onPositionChange);
+  const movedRef = useRef(false);
 
   useEffect(() => { itemRef.current = item; }, [item]);
   useEffect(() => { posRef.current = pos; }, [pos]);
-  useEffect(() => { onPositionChangeRef.current = onPositionChange; }, [onPositionChange]);
-  useEffect(() => { showMenuRef.current = showMenu; }, [showMenu]);
+  useEffect(() => { cbRef.current = onPositionChange; }, [onPositionChange]);
 
+  // props → 本地 state（非拖拽时同步）
   useEffect(() => {
-    if (item.x !== posRef.current.x || item.y !== posRef.current.y) {
+    if (
+      (item.x !== posRef.current.x || item.y !== posRef.current.y)
+    ) {
       setPos({ x: item.x, y: item.y });
     }
   }, [item.x, item.y]);
 
-  const panResponder = useRef(
+  const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onShouldBlockNativeResponder: () => true,
 
       onPanResponderGrant: () => {
-        hasMovedRef.current = false;
-        setIsDragging(false);
+        movedRef.current = false;
+        setDragging(false);
       },
 
       onPanResponderMove: (_, gs) => {
-        if (Math.abs(gs.dx) > 4 || Math.abs(gs.dy) > 4) {
-          hasMovedRef.current = true;
-          setIsDragging(true);
+        if (Math.abs(gs.dx) > 5 || Math.abs(gs.dy) > 5) {
+          movedRef.current = true;
+          setDragging(true);
           setShowMenu(false);
         }
-
-        if (hasMovedRef.current) {
-          const cur = itemRef.current;
-          const newX = cur.x + gs.dx;
-          const newY = cur.y + gs.dy;
-          setPos({ x: newX, y: newY });
+        if (movedRef.current) {
+          setPos({
+            x: itemRef.current.x + gs.dx,
+            y: itemRef.current.y + gs.dy,
+          });
         }
       },
 
       onPanResponderRelease: (_, gs) => {
-        setIsDragging(false);
+        setDragging(false);
 
-        if (!hasMovedRef.current) {
+        if (!movedRef.current) {
+          // 是点击 → 切换菜单
           setShowMenu((prev) => !prev);
           return;
         }
 
+        // 是拖拽 → 计算最终位置并回调
         const cur = itemRef.current;
-        const safeBottom = 100;
         const half = ITEM_SIZE / 2;
-        const newX = Math.max(-half, Math.min(SCREEN_WIDTH - half, cur.x + gs.dx));
-        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - safeBottom, cur.y + gs.dy));
-
-        setPos({ x: newX, y: newY });
-        onPositionChangeRef.current(cur.id, newX, newY);
+        const nx = Math.max(-half, Math.min(SCREEN_WIDTH - half, cur.x + gs.dx));
+        const ny = Math.max(0, Math.min(SCREEN_HEIGHT - 120, cur.y + gs.dy));
+        setPos({ x: nx, y: ny });
+        cbRef.current(cur.id, nx, ny);
       },
 
-      onPanResponderTerminate: () => {
-        setIsDragging(false);
-      },
+      onPanResponderTerminate: () => setDragging(false),
     })
   ).current;
 
   return (
     <View
       style={[
-        styles.itemWrapper,
-        {
-          left: pos.x,
-          top: pos.y,
-          zIndex: isDragging ? 1000 : 1,
-        },
+        styles.dragWrap,
+        { left: pos.x, top: pos.y, zIndex: dragging ? 999 : 1 },
       ]}
-      {...panResponder.panHandlers}
+      {...pan.panHandlers}
     >
       {showMenu && (
         <TouchableOpacity
-          style={styles.deleteBtn}
+          style={styles.delBtn}
           onPress={() => {
             onDelete(item.id);
             setShowMenu(false);
           }}
         >
-          <Text style={styles.deleteBtnText}>✕ 删除</Text>
+          <Text style={styles.delText}>✕ 删除</Text>
         </TouchableOpacity>
       )}
 
       <View
         style={[
-          styles.itemBlock,
+          styles.itemBox,
           {
             backgroundColor: getItemColor(item.type),
-            transform: [{ scale: isDragging ? 1.1 : 1 }],
-            shadowOpacity: isDragging ? 0.3 : 0.1,
+            transform: [{ scale: dragging ? 1.15 : 1 }],
           },
         ]}
       >
@@ -207,79 +181,90 @@ export default function WorldScreen() {
   const [showCrafting, setShowCrafting] = useState(false);
   const [selectedItem, setSelectedItem] = useState<PlaceableItem | null>(null);
 
-  useEffect(() => {
-    setWoodCount(3);
-  }, []);
+  // ---- 合成 ----
+  const handleCraft = useCallback(
+    (recipe: Recipe) => {
+      if (woodCount < recipe.cost) {
+        alert('木头不足！');
+        return;
+      }
+      setWoodCount((prev) => prev - recipe.cost);
+      setInventory((prev) => {
+        const exist = prev.find((i) => i.type === recipe.result);
+        if (exist)
+          return prev.map((i) =>
+            i.type === recipe.result ? { ...i, count: i.count + 1 } : i
+          );
+        return [...prev, { type: recipe.result, count: 1 }];
+      });
+      alert(`合成成功！获得 ${recipe.name}`);
+    },
+    [woodCount]
+  );
 
-  const handleCraft = (recipe: Recipe) => {
-    if (woodCount < recipe.cost) {
-      alert('木头不足！');
-      return;
-    }
-    setWoodCount(woodCount - recipe.cost);
-    const existing = inventory.find(i => i.type === recipe.result);
-    if (existing) {
-      setInventory(inventory.map(i =>
-        i.type === recipe.result ? { ...i, count: i.count + 1 } : i
-      ));
-    } else {
-      setInventory([...inventory, { type: recipe.result, count: 1 }]);
-    }
-    alert(`合成成功！获得 ${recipe.name}`);
-  };
-
-  const handlePlaceItem = (type: PlaceableItem) => {
+  // ---- 从背包选物品 ----
+  const handleSelect = useCallback((type: PlaceableItem) => {
     setSelectedItem(type);
     setShowInventory(false);
-  };
-
-  const handleScreenPress = useCallback((x: number, y: number) => {
-    if (!selectedItem) return;
-    const newItem: PlacedItem = {
-      id: Date.now().toString(),
-      type: selectedItem,
-      x: x - ITEM_SIZE / 2,
-      y: y - ITEM_SIZE / 2,
-    };
-    setPlacedItems(prev => [...prev, newItem]);
-  }, [selectedItem]);
-
-  const handlePositionChange = useCallback((id: string, x: number, y: number) => {
-    setPlacedItems(items => items.map(item =>
-      item.id === id ? { ...item, x, y } : item
-    ));
   }, []);
 
-  const handleDeleteItem = useCallback((id: string) => {
-    setPlacedItems(items => items.filter(item => item.id !== id));
+  // ---- 点击屏幕放置 ----
+  const handleScreenPress = useCallback(
+    (x: number, y: number) => {
+      if (!selectedItem) return;
+      const newItem: PlacedItem = {
+        id: Date.now().toString(),
+        type: selectedItem,
+        x: x - ITEM_SIZE / 2,
+        y: y - ITEM_SIZE / 2,
+      };
+      setPlacedItems((prev) => [...prev, newItem]);
+    },
+    [selectedItem]
+  );
+
+  // ---- 更新位置 ----
+  const handlePositionChange = useCallback((id: string, x: number, y: number) => {
+    setPlacedItems((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, x, y } : i))
+    );
+  }, []);
+
+  // ---- 删除 ----
+  const handleDelete = useCallback((id: string) => {
+    setPlacedItems((prev) => prev.filter((i) => i.id !== id));
   }, []);
 
   return (
     <Screen style={styles.container}>
+      {/* 返回 */}
       <TouchableOpacity
-        style={[styles.backButton, { top: insets.top + 10 }]}
+        style={[styles.backBtn, { top: insets.top + 10 }]}
         onPress={() => router.back()}
       >
         <Feather name="arrow-left" size={24} color="#5D4E37" />
       </TouchableOpacity>
 
+      {/* 背包 */}
       <TouchableOpacity
-        style={[styles.inventoryButton, { top: insets.top + 10 }]}
+        style={[styles.bagBtn, { top: insets.top + 10 }]}
         onPress={() => setShowInventory(true)}
       >
-        <Text style={styles.inventoryIcon}>🎒</Text>
-        <Text style={styles.woodCount}>{woodCount}</Text>
+        <Text style={styles.bagIcon}>🎒</Text>
+        <Text style={styles.bagCount}>{woodCount}</Text>
       </TouchableOpacity>
 
+      {/* 放置提示 */}
       {selectedItem && (
-        <View style={[styles.placeTip, { top: insets.top + 70 }]}>
-          <Text style={styles.placeTipText}>点击屏幕放置 {getItemLabel(selectedItem)}</Text>
+        <View style={[styles.tipBar, { top: insets.top + 70 }]}>
+          <Text style={styles.tipText}>点击屏幕放置 {getItemLabel(selectedItem)}</Text>
           <TouchableOpacity onPress={() => setSelectedItem(null)}>
-            <Text style={styles.cancelText}>取消</Text>
+            <Text style={styles.tipCancel}>取消</Text>
           </TouchableOpacity>
         </View>
       )}
 
+      {/* 画布 */}
       <TouchableOpacity
         style={styles.canvas}
         activeOpacity={1}
@@ -290,77 +275,79 @@ export default function WorldScreen() {
           }
         }}
       >
-        {placedItems.map(item => (
+        {placedItems.map((item) => (
           <DraggableItem
             key={item.id}
             item={item}
             onPositionChange={handlePositionChange}
-            onDelete={handleDeleteItem}
+            onDelete={handleDelete}
           />
         ))}
       </TouchableOpacity>
 
+      {/* 背包弹窗 */}
       <Modal visible={showInventory} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={styles.modalBox}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>背包</Text>
               <TouchableOpacity onPress={() => setShowInventory(false)}>
                 <Feather name="x" size={24} color="#5D4E37" />
               </TouchableOpacity>
             </View>
-            <View style={styles.woodDisplay}>
+            <View style={styles.woodRow}>
               <Text style={styles.woodIcon}>🪵</Text>
-              <Text style={styles.woodText}>木头 x {woodCount}</Text>
+              <Text style={styles.woodLabel}>木头 x {woodCount}</Text>
             </View>
-            <ScrollView style={styles.inventoryList}>
+            <ScrollView style={styles.invList}>
               {inventory.length === 0 ? (
                 <Text style={styles.emptyText}>背包是空的</Text>
               ) : (
-                inventory.map((inv, index) => (
-                  <View key={index} style={styles.inventoryItem}>
-                    <View style={[styles.itemPreview, { backgroundColor: getItemColor(inv.type) }]} />
-                    <Text style={styles.itemName}>
+                inventory.map((inv, idx) => (
+                  <View key={idx} style={styles.invItem}>
+                    <View style={[styles.invPreview, { backgroundColor: getItemColor(inv.type) }]} />
+                    <Text style={styles.invName}>
                       {getItemLabel(inv.type)} x {inv.count}
                     </Text>
                     <TouchableOpacity
-                      style={styles.placeButton}
-                      onPress={() => handlePlaceItem(inv.type)}
+                      style={styles.invPlaceBtn}
+                      onPress={() => handleSelect(inv.type)}
                     >
-                      <Text style={styles.placeButtonText}>放置</Text>
+                      <Text style={styles.invPlaceText}>放置</Text>
                     </TouchableOpacity>
                   </View>
                 ))
               )}
             </ScrollView>
             <TouchableOpacity
-              style={styles.craftButton}
+              style={styles.craftBtn}
               onPress={() => {
                 setShowInventory(false);
                 setShowCrafting(true);
               }}
             >
-              <Text style={styles.craftButtonText}>合成物品</Text>
+              <Text style={styles.craftBtnText}>合成物品</Text>
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
 
+      {/* 合成弹窗 */}
       <Modal visible={showCrafting} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={styles.modalBox}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>合成</Text>
               <TouchableOpacity onPress={() => setShowCrafting(false)}>
                 <Feather name="x" size={24} color="#5D4E37" />
               </TouchableOpacity>
             </View>
-            <View style={styles.woodDisplay}>
+            <View style={styles.woodRow}>
               <Text style={styles.woodIcon}>🪵</Text>
-              <Text style={styles.woodText}>木头 x {woodCount}</Text>
+              <Text style={styles.woodLabel}>木头 x {woodCount}</Text>
             </View>
             <ScrollView style={styles.recipeList}>
-              {RECIPES.map(recipe => (
+              {RECIPES.map((recipe) => (
                 <View key={recipe.id} style={styles.recipeItem}>
                   <Text style={styles.recipeEmoji}>{recipe.emoji}</Text>
                   <View style={styles.recipeInfo}>
@@ -369,13 +356,13 @@ export default function WorldScreen() {
                   </View>
                   <TouchableOpacity
                     style={[
-                      styles.craftItemButton,
-                      woodCount < recipe.cost && styles.craftItemButtonDisabled
+                      styles.recipeCraftBtn,
+                      woodCount < recipe.cost && styles.recipeCraftBtnDisabled,
                     ]}
                     onPress={() => handleCraft(recipe)}
                     disabled={woodCount < recipe.cost}
                   >
-                    <Text style={styles.craftItemButtonText}>合成</Text>
+                    <Text style={styles.recipeCraftText}>合成</Text>
                   </TouchableOpacity>
                 </View>
               ))}
@@ -387,228 +374,113 @@ export default function WorldScreen() {
   );
 }
 
+// ============================================================
+// Styles
+// ============================================================
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5DC',
-  },
-  backButton: {
-    position: 'absolute',
-    left: 15,
-    zIndex: 100,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  container: { flex: 1, backgroundColor: '#F5F5DC' },
+
+  // 顶部按钮
+  backBtn: {
+    position: 'absolute', left: 15, zIndex: 100,
+    width: 40, height: 40, borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.8)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center', alignItems: 'center',
   },
-  inventoryButton: {
-    position: 'absolute',
-    right: 15,
-    zIndex: 100,
-    flexDirection: 'row',
-    alignItems: 'center',
+  bagBtn: {
+    position: 'absolute', right: 15, zIndex: 100,
+    flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.8)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
   },
-  inventoryIcon: {
-    fontSize: 20,
-  },
-  woodCount: {
-    marginLeft: 5,
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#5D4E37',
-  },
-  placeTip: {
-    position: 'absolute',
-    left: 15,
-    right: 15,
-    zIndex: 100,
+  bagIcon: { fontSize: 20 },
+  bagCount: { marginLeft: 5, fontSize: 14, fontWeight: 'bold', color: '#5D4E37' },
+
+  // 放置提示
+  tipBar: {
+    position: 'absolute', left: 15, right: 15, zIndex: 100,
     backgroundColor: 'rgba(255,255,255,0.9)',
-    padding: 15,
-    borderRadius: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    padding: 15, borderRadius: 10,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
-  placeTipText: {
-    fontSize: 14,
-    color: '#5D4E37',
+  tipText: { fontSize: 14, color: '#5D4E37' },
+  tipCancel: { fontSize: 14, color: '#8B6914' },
+
+  // 画布
+  canvas: { flex: 1 },
+
+  // 可拖放物品
+  dragWrap: { position: 'absolute', width: ITEM_SIZE, height: ITEM_SIZE },
+  itemBox: {
+    width: ITEM_SIZE, height: ITEM_SIZE, borderRadius: 6,
+    borderWidth: 2, borderColor: '#fff',
+    justifyContent: 'center', alignItems: 'center',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1, shadowRadius: 4,
   },
-  cancelText: {
-    fontSize: 14,
-    color: '#8B6914',
+  itemEmoji: { fontSize: 22 },
+
+  // 删除按钮
+  delBtn: {
+    position: 'absolute', top: -28, left: 0,
+    backgroundColor: '#FF4444', paddingHorizontal: 8, paddingVertical: 4,
+    borderRadius: 4, zIndex: 10,
   },
-  canvas: {
-    flex: 1,
-  },
-  itemWrapper: {
-    position: 'absolute',
-    width: ITEM_SIZE,
-    height: ITEM_SIZE,
-  },
-  itemBlock: {
-    width: ITEM_SIZE,
-    height: ITEM_SIZE,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#fff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-  },
-  itemEmoji: {
-    fontSize: 20,
-  },
-  deleteBtn: {
-    position: 'absolute',
-    top: -25,
-    left: 0,
-    backgroundColor: '#FF4444',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    zIndex: 10,
-  },
-  deleteBtnText: {
-    color: '#fff',
-    fontSize: 10,
-  },
+  delText: { color: '#fff', fontSize: 10 },
+
+  // 弹窗
   modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center', alignItems: 'center',
   },
-  modalContent: {
-    width: '85%',
-    backgroundColor: '#FAF5EF',
-    borderRadius: 20,
-    padding: 20,
-    maxHeight: '70%',
+  modalBox: {
+    width: '85%', backgroundColor: '#FAF5EF',
+    borderRadius: 20, padding: 20, maxHeight: '70%',
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 15,
+    flexDirection: 'row', justifyContent: 'space-between',
+    alignItems: 'center', marginBottom: 15,
   },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#5D4E37',
+  modalTitle: { fontSize: 20, fontWeight: 'bold', color: '#5D4E37' },
+
+  // 木头显示
+  woodRow: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#FFF', padding: 15, borderRadius: 10, marginBottom: 15,
   },
-  woodDisplay: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 15,
+  woodIcon: { fontSize: 24 },
+  woodLabel: { marginLeft: 10, fontSize: 16, fontWeight: 'bold', color: '#5D4E37' },
+
+  // 背包列表
+  invList: { maxHeight: 200 },
+  emptyText: { textAlign: 'center', color: '#8B7355', padding: 20 },
+  invItem: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#FFF', padding: 12, borderRadius: 10, marginBottom: 10,
   },
-  woodIcon: {
-    fontSize: 24,
+  invPreview: { width: 30, height: 30, borderRadius: 4 },
+  invName: { flex: 1, marginLeft: 10, fontSize: 14, color: '#5D4E37' },
+  invPlaceBtn: { backgroundColor: '#8B6914', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  invPlaceText: { color: '#fff', fontSize: 12 },
+
+  // 合成按钮
+  craftBtn: {
+    backgroundColor: '#8FB996', padding: 15,
+    borderRadius: 10, alignItems: 'center', marginTop: 10,
   },
-  woodText: {
-    marginLeft: 10,
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#5D4E37',
-  },
-  inventoryList: {
-    maxHeight: 200,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: '#8B7355',
-    padding: 20,
-  },
-  inventoryItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  itemPreview: {
-    width: 30,
-    height: 30,
-    borderRadius: 4,
-  },
-  itemName: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 14,
-    color: '#5D4E37',
-  },
-  placeButton: {
-    backgroundColor: '#8B6914',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  placeButtonText: {
-    color: '#fff',
-    fontSize: 12,
-  },
-  craftButton: {
-    backgroundColor: '#8FB996',
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  craftButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  recipeList: {
-    maxHeight: 300,
-  },
+  craftBtnText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+
+  // 合成列表
+  recipeList: { maxHeight: 300 },
   recipeItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 10,
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#FFF', padding: 12, borderRadius: 10, marginBottom: 10,
   },
-  recipeEmoji: {
-    fontSize: 24,
-  },
-  recipeInfo: {
-    flex: 1,
-    marginLeft: 10,
-  },
-  recipeName: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#5D4E37',
-  },
-  recipeCost: {
-    fontSize: 12,
-    color: '#8B7355',
-    marginTop: 2,
-  },
-  craftItemButton: {
-    backgroundColor: '#8B6914',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  craftItemButtonDisabled: {
-    backgroundColor: '#ccc',
-  },
-  craftItemButtonText: {
-    color: '#fff',
-    fontSize: 12,
-  },
+  recipeEmoji: { fontSize: 24 },
+  recipeInfo: { flex: 1, marginLeft: 10 },
+  recipeName: { fontSize: 14, fontWeight: 'bold', color: '#5D4E37' },
+  recipeCost: { fontSize: 12, color: '#8B7355', marginTop: 2 },
+  recipeCraftBtn: { backgroundColor: '#8B6914', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  recipeCraftBtnDisabled: { backgroundColor: '#ccc' },
+  recipeCraftText: { color: '#fff', fontSize: 12 },
 });
