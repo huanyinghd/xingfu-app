@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Dimensions,
   PanResponder,
-  Animated,
   Modal,
   ScrollView,
 } from 'react-native';
@@ -16,8 +15,9 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { Feather } from '@expo/vector-icons';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const ITEM_SIZE = 40;
 
-// ---- 类型定义 ----
+// ---- 类型 ----
 type PlaceableItem = 'fence' | 'flower' | 'tree';
 
 interface PlacedItem {
@@ -46,10 +46,8 @@ const RECIPES: Recipe[] = [
   { id: 'tree', name: '小树', emoji: '🌳', result: 'tree', cost: 5 },
 ];
 
-const ITEM_SIZE = 40;
-
-// 获取物品颜色
-const getItemColor = (type: PlaceableItem): string => {
+// 辅助函数
+const getItemColor = (type: PlaceableItem) => {
   switch (type) {
     case 'fence': return '#8B6914';
     case 'flower': return '#FF69B4';
@@ -58,7 +56,16 @@ const getItemColor = (type: PlaceableItem): string => {
   }
 };
 
-const getItemName = (type: PlaceableItem): string => {
+const getItemEmoji = (type: PlaceableItem) => {
+  switch (type) {
+    case 'fence': return '🏗️';
+    case 'flower': return '🌸';
+    case 'tree': return '🌳';
+    default: return '📦';
+  }
+};
+
+const getItemLabel = (type: PlaceableItem) => {
   switch (type) {
     case 'fence': return '栅栏';
     case 'flower': return '花朵';
@@ -68,98 +75,91 @@ const getItemName = (type: PlaceableItem): string => {
 };
 
 // ============================================================
-// DraggableItem — 可拖放物品组件
+// DraggableItem
 // ============================================================
 const DraggableItem: React.FC<{
   item: PlacedItem;
   onPositionChange: (id: string, x: number, y: number) => void;
   onDelete: (id: string) => void;
-}> = React.memo(({ item, onPositionChange, onDelete }) => {
-  const pan = useRef(new Animated.ValueXY({ x: item.x, y: item.y })).current;
+}> = ({ item, onPositionChange, onDelete }) => {
+  const [pos, setPos] = useState({ x: item.x, y: item.y });
   const [showMenu, setShowMenu] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const itemRef = useRef(item);
+  const posRef = useRef(pos);
   const onPositionChangeRef = useRef(onPositionChange);
-  const isDraggingRef = useRef(false);
+  const showMenuRef = useRef(showMenu);
+  const hasMovedRef = useRef(false);
+
+  useEffect(() => { itemRef.current = item; }, [item]);
+  useEffect(() => { posRef.current = pos; }, [pos]);
+  useEffect(() => { onPositionChangeRef.current = onPositionChange; }, [onPositionChange]);
+  useEffect(() => { showMenuRef.current = showMenu; }, [showMenu]);
 
   useEffect(() => {
-    itemRef.current = item;
-  }, [item]);
-
-  useEffect(() => {
-    onPositionChangeRef.current = onPositionChange;
-  }, [onPositionChange]);
-
-  useEffect(() => {
-    isDraggingRef.current = isDragging;
-  }, [isDragging]);
-
-  // 当 item prop 变化，同步 Animated.Value
-  useEffect(() => {
-    if (!isDraggingRef.current) {
-      pan.setValue({ x: item.x, y: item.y });
+    if (item.x !== posRef.current.x || item.y !== posRef.current.y) {
+      setPos({ x: item.x, y: item.y });
     }
-  }, [item.x, item.y, pan]);
+  }, [item.x, item.y]);
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, gs) => {
-          return Math.abs(gs.dx) > 3 || Math.abs(gs.dy) > 3;
-        },
-        onPanResponderGrant: () => {
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onShouldBlockNativeResponder: () => true,
+
+      onPanResponderGrant: () => {
+        hasMovedRef.current = false;
+        setIsDragging(false);
+      },
+
+      onPanResponderMove: (_, gs) => {
+        if (Math.abs(gs.dx) > 4 || Math.abs(gs.dy) > 4) {
+          hasMovedRef.current = true;
           setIsDragging(true);
-          const currentItem = itemRef.current;
-          pan.setOffset({ x: currentItem.x, y: currentItem.y });
-          pan.setValue({ x: 0, y: 0 });
-        },
-        onPanResponderMove: Animated.event(
-          [null, { dx: pan.x, dy: pan.y }],
-          { useNativeDriver: false }
-        ),
-        onPanResponderRelease: (_, gs) => {
-          setIsDragging(false);
-          pan.flattenOffset();
+          setShowMenu(false);
+        }
 
-          const currentItem = itemRef.current;
-          const SAFE_BOTTOM = 100;
-          const ITEM_HALF = ITEM_SIZE / 2;
+        if (hasMovedRef.current) {
+          const cur = itemRef.current;
+          const newX = cur.x + gs.dx;
+          const newY = cur.y + gs.dy;
+          setPos({ x: newX, y: newY });
+        }
+      },
 
-          let newX = currentItem.x + gs.dx;
-          let newY = currentItem.y + gs.dy;
+      onPanResponderRelease: (_, gs) => {
+        setIsDragging(false);
 
-          newX = Math.max(-ITEM_HALF, Math.min(SCREEN_WIDTH - ITEM_HALF, newX));
-          newY = Math.max(0, Math.min(SCREEN_HEIGHT - SAFE_BOTTOM, newY));
+        if (!hasMovedRef.current) {
+          setShowMenu((prev) => !prev);
+          return;
+        }
 
-          Animated.spring(pan, {
-            toValue: { x: newX, y: newY },
-            useNativeDriver: false,
-            friction: 7,
-          }).start();
+        const cur = itemRef.current;
+        const safeBottom = 100;
+        const half = ITEM_SIZE / 2;
+        const newX = Math.max(-half, Math.min(SCREEN_WIDTH - half, cur.x + gs.dx));
+        const newY = Math.max(0, Math.min(SCREEN_HEIGHT - safeBottom, cur.y + gs.dy));
 
-          onPositionChangeRef.current(currentItem.id, newX, newY);
-        },
-        onPanResponderTerminate: () => {
-          setIsDragging(false);
-          pan.flattenOffset();
-        },
-      }),
-    [pan]
-  );
+        setPos({ x: newX, y: newY });
+        onPositionChangeRef.current(cur.id, newX, newY);
+      },
 
-  const color = getItemColor(item.type);
+      onPanResponderTerminate: () => {
+        setIsDragging(false);
+      },
+    })
+  ).current;
 
   return (
-    <Animated.View
+    <View
       style={[
         styles.itemWrapper,
         {
-          transform: [
-            { translateX: pan.x },
-            { translateY: pan.y },
-          ],
+          left: pos.x,
+          top: pos.y,
           zIndex: isDragging ? 1000 : 1,
         },
       ]}
@@ -167,32 +167,34 @@ const DraggableItem: React.FC<{
     >
       {showMenu && (
         <TouchableOpacity
-          style={styles.deleteButton}
+          style={styles.deleteBtn}
           onPress={() => {
             onDelete(item.id);
             setShowMenu(false);
           }}
         >
-          <Text style={styles.deleteButtonText}>✕</Text>
+          <Text style={styles.deleteBtnText}>✕ 删除</Text>
         </TouchableOpacity>
       )}
 
-      <TouchableOpacity
-        onPress={() => setShowMenu(!showMenu)}
-        activeOpacity={0.8}
+      <View
+        style={[
+          styles.itemBlock,
+          {
+            backgroundColor: getItemColor(item.type),
+            transform: [{ scale: isDragging ? 1.1 : 1 }],
+            shadowOpacity: isDragging ? 0.3 : 0.1,
+          },
+        ]}
       >
-        <View style={[styles.itemBlock, { backgroundColor: color }]}>
-          <Text style={styles.itemEmoji}>
-            {item.type === 'fence' ? '🏗️' : item.type === 'flower' ? '🌸' : '🌳'}
-          </Text>
-        </View>
-      </TouchableOpacity>
-    </Animated.View>
+        <Text style={styles.itemEmoji}>{getItemEmoji(item.type)}</Text>
+      </View>
+    </View>
   );
-});
+};
 
 // ============================================================
-// WorldScreen — 主页面
+// WorldScreen
 // ============================================================
 export default function WorldScreen() {
   const router = useSafeRouter();
@@ -254,7 +256,6 @@ export default function WorldScreen() {
 
   return (
     <Screen style={styles.container}>
-      {/* 返回按钮 */}
       <TouchableOpacity
         style={[styles.backButton, { top: insets.top + 10 }]}
         onPress={() => router.back()}
@@ -262,7 +263,6 @@ export default function WorldScreen() {
         <Feather name="arrow-left" size={24} color="#5D4E37" />
       </TouchableOpacity>
 
-      {/* 悬浮背包栏 */}
       <TouchableOpacity
         style={[styles.inventoryButton, { top: insets.top + 10 }]}
         onPress={() => setShowInventory(true)}
@@ -271,17 +271,15 @@ export default function WorldScreen() {
         <Text style={styles.woodCount}>{woodCount}</Text>
       </TouchableOpacity>
 
-      {/* 放置提示 */}
       {selectedItem && (
         <View style={[styles.placeTip, { top: insets.top + 70 }]}>
-          <Text style={styles.placeTipText}>点击屏幕放置 {getItemName(selectedItem)}</Text>
+          <Text style={styles.placeTipText}>点击屏幕放置 {getItemLabel(selectedItem)}</Text>
           <TouchableOpacity onPress={() => setSelectedItem(null)}>
             <Text style={styles.cancelText}>取消</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {/* 画布区域 */}
       <TouchableOpacity
         style={styles.canvas}
         activeOpacity={1}
@@ -302,7 +300,6 @@ export default function WorldScreen() {
         ))}
       </TouchableOpacity>
 
-      {/* 背包弹窗 */}
       <Modal visible={showInventory} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -324,7 +321,7 @@ export default function WorldScreen() {
                   <View key={index} style={styles.inventoryItem}>
                     <View style={[styles.itemPreview, { backgroundColor: getItemColor(inv.type) }]} />
                     <Text style={styles.itemName}>
-                      {getItemName(inv.type)} x {inv.count}
+                      {getItemLabel(inv.type)} x {inv.count}
                     </Text>
                     <TouchableOpacity
                       style={styles.placeButton}
@@ -349,7 +346,6 @@ export default function WorldScreen() {
         </View>
       </Modal>
 
-      {/* 合成弹窗 */}
       <Modal visible={showCrafting} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -463,26 +459,26 @@ const styles = StyleSheet.create({
     borderColor: '#fff',
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
   },
   itemEmoji: {
     fontSize: 20,
   },
-  deleteButton: {
+  deleteBtn: {
     position: 'absolute',
-    top: -20,
-    right: -10,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    top: -25,
+    left: 0,
     backgroundColor: '#FF4444',
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
     zIndex: 10,
   },
-  deleteButtonText: {
+  deleteBtnText: {
     color: '#fff',
-    fontSize: 12,
-    fontWeight: 'bold',
+    fontSize: 10,
   },
   modalOverlay: {
     flex: 1,
