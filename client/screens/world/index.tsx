@@ -125,7 +125,8 @@ export default function WorldScreen() {
         }
 
         if (hasMovedRef.current && dragRef.current) {
-          setDraggingId(dragRef.current.id);
+          const dragId = dragRef.current.id; // 🔑 先保存到局部变量
+          setDraggingId(dragId);
           setMenuItemId(null); // 拖拽时关菜单
 
           const nx = dragRef.current.startX + gs.dx;
@@ -133,7 +134,7 @@ export default function WorldScreen() {
 
           setItems((prev) =>
             prev.map((it) =>
-              it.id === dragRef.current!.id ? { ...it, x: nx, y: ny } : it
+              it.id === dragId ? { ...it, x: nx, y: ny } : it
             )
           );
         }
