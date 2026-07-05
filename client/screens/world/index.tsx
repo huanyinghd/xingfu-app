@@ -272,7 +272,17 @@ export default function WorldScreen() {
           >
             <Text style={styles.itemEmoji}>{emojiOf(it.kind)}</Text>
             {menuItemId === it.id && (
-              <View style={[styles.menuBox, { zIndex: 1001 }]}>
+              <View style={[
+                styles.menuBox,
+                {
+                  zIndex: 1001,
+                  // 垂直方向：如果在顶部则显示在下方，否则显示在上方
+                  top: it.y < 40 ? ITEM + 4 : undefined,
+                  bottom: it.y >= 40 ? ITEM + 4 : undefined,
+                  // 水平方向：根据物品位置调整
+                  left: it.x < 80 ? 0 : it.x > SW - 120 ? SW - it.x - ITEM : -20,
+                }
+              ]}>
                 <TouchableOpacity
                   style={styles.menuBtn}
                   onPress={() => {
