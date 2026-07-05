@@ -69,15 +69,19 @@ export default function WorldScreen() {
   const [menuItemId, setMenuItemId] = useState<string | null>(null);
   // 正在被拖拽的物品 id
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  // 处于移动模式的物品 id（只有点击"移动"按钮后才进入此模式）
+  const [moveModeId, setMoveModeId] = useState<string | null>(null);
 
   // ref 存可变值
   const itemsRef = useRef(items);
   const selectedRef = useRef(selected);
+  const moveModeIdRef = useRef(moveModeId);
   const dragRef = useRef<{ id: string; startX: number; startY: number } | null>(null);
   const hasMovedRef = useRef(false);
 
   useEffect(() => { itemsRef.current = items; }, [items]);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
+  useEffect(() => { moveModeIdRef.current = moveModeId; }, [moveModeId]);
 
   // ==========================================================
   // 核心：整个画布一个 PanResponder
@@ -106,12 +110,16 @@ export default function WorldScreen() {
         // 命中检测：手指按在了哪个物品上？
         const { locationX, locationY } = evt.nativeEvent;
         const hit = hitTest(locationX, locationY);
-        if (hit) {
+        // 🔑 只有处于 moveMode 的物品才允许拖拽
+        if (hit && moveModeIdRef.current === hit.id) {
           dragRef.current = { id: hit.id, startX: hit.x, startY: hit.y };
         }
       },
 
       onPanResponderMove: (_, gs) => {
+        // 🔑 没有 dragRef 就什么都不做
+        if (!dragRef.current) return;
+
         if (Math.abs(gs.dx) > 5 || Math.abs(gs.dy) > 5) {
           hasMovedRef.current = true;
         }
@@ -134,31 +142,8 @@ export default function WorldScreen() {
       onPanResponderRelease: (evt, gs) => {
         const { locationX, locationY } = evt.nativeEvent;
 
-        if (!hasMovedRef.current) {
-          // 没有移动：是「点击」
-          const hit = hitTest(locationX, locationY);
-
-          if (hit) {
-            // 点击了物品 → 切换菜单
-            setMenuItemId((prev) => (prev === hit.id ? null : hit.id));
-            dragRef.current = null;
-            setDraggingId(null);
-          } else if (selectedRef.current) {
-            // 点击了空白 + 有选中物品 → 放置
-            const half = ITEM / 2;
-            const newItem: Item = {
-              id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              kind: selectedRef.current,
-              x: locationX - half,
-              y: locationY - half,
-            };
-            setItems((prev) => [...prev, newItem]);
-          }
-          return;
-        }
-
         // 有移动：是「拖拽」→ 收尾
-        if (dragRef.current) {
+        if (hasMovedRef.current && dragRef.current) {
           const half = ITEM / 2;
           const nx = Math.max(
             -half,
@@ -171,10 +156,37 @@ export default function WorldScreen() {
               it.id === dragRef.current!.id ? { ...it, x: nx, y: ny } : it
             )
           );
+          // 🔑 拖拽结束，退出 moveMode
+          setMoveModeId(null);
         }
 
         setDraggingId(null);
         dragRef.current = null;
+
+        // 没有移动：是「点击」
+        if (!hasMovedRef.current) {
+          const hit = hitTest(locationX, locationY);
+          if (hit) {
+            // 点击了物品 → 切换菜单
+            setMenuItemId((prev) => (prev === hit.id ? null : hit.id));
+          } else if (selectedRef.current) {
+            // 点击了空白 + 有选中物品 → 放置
+            const half = ITEM / 2;
+            const newItem: Item = {
+              id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              kind: selectedRef.current,
+              x: locationX - half,
+              y: locationY - half,
+            };
+            setItems((prev) => [...prev, newItem]);
+            // 🔑 放置后关闭菜单，退出 moveMode
+            setMenuItemId(null);
+            setMoveModeId(null);
+          } else {
+            // 点击了空白，关闭菜单
+            setMenuItemId(null);
+          }
+        }
       },
 
       onPanResponderTerminate: () => {
@@ -258,12 +270,23 @@ export default function WorldScreen() {
           >
             <Text style={styles.itemEmoji}>{emojiOf(it.kind)}</Text>
             {menuItemId === it.id && (
-              <TouchableOpacity
-                style={styles.delBtn}
-                onPress={() => deleteItem(it.id)}
-              >
-                <Text style={styles.delText}>✕ 删除</Text>
-              </TouchableOpacity>
+              <View style={styles.menuBox}>
+                <TouchableOpacity
+                  style={styles.menuBtn}
+                  onPress={() => {
+                    setMoveModeId(it.id);
+                    setMenuItemId(null);
+                  }}
+                >
+                  <Text style={styles.menuText}>↔ 移动</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.menuBtn, styles.menuBtnDanger]}
+                  onPress={() => deleteItem(it.id)}
+                >
+                  <Text style={styles.menuText}>✕ 删除</Text>
+                </TouchableOpacity>
+              </View>
             )}
           </View>
         ))}
@@ -411,6 +434,20 @@ const styles = StyleSheet.create({
     borderRadius: 4, zIndex: 10,
   },
   delText: { color: '#fff', fontSize: 10 },
+
+  menuBox: {
+    position: 'absolute', top: -32, left: -20,
+    flexDirection: 'row', gap: 4,
+    zIndex: 10,
+  },
+  menuBtn: {
+    backgroundColor: '#8B6914', paddingHorizontal: 8, paddingVertical: 4,
+    borderRadius: 4,
+  },
+  menuBtnDanger: {
+    backgroundColor: '#FF4444',
+  },
+  menuText: { color: '#fff', fontSize: 10 },
 
   // 弹窗
   modalOverlay: {
