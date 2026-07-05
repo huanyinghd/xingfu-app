@@ -145,6 +145,7 @@ export default function WorldScreen() {
         // 有移动：是「拖拽」→ 收尾
         if (hasMovedRef.current && dragRef.current) {
           const half = ITEM / 2;
+          const dragId = dragRef.current.id; // 🔑 先保存到局部变量
           const nx = Math.max(
             -half,
             Math.min(SW - half, dragRef.current.startX + gs.dx)
@@ -153,7 +154,7 @@ export default function WorldScreen() {
 
           setItems((prev) =>
             prev.map((it) =>
-              it.id === dragRef.current!.id ? { ...it, x: nx, y: ny } : it
+              it.id === dragId ? { ...it, x: nx, y: ny } : it
             )
           );
           // 🔑 拖拽结束，退出 moveMode
