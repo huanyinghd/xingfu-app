@@ -266,13 +266,13 @@ export default function WorldScreen() {
                 top: it.y,
                 backgroundColor: colorOf(it.kind),
                 transform: [{ scale: draggingId === it.id ? 1.15 : 1 }],
-                zIndex: draggingId === it.id ? 999 : 1,
+                zIndex: menuItemId === it.id ? 1000 : draggingId === it.id ? 999 : 1,
               },
             ]}
           >
             <Text style={styles.itemEmoji}>{emojiOf(it.kind)}</Text>
             {menuItemId === it.id && (
-              <View style={styles.menuBox}>
+              <View style={[styles.menuBox, { zIndex: 1001 }]}>
                 <TouchableOpacity
                   style={styles.menuBtn}
                   onPress={() => {
