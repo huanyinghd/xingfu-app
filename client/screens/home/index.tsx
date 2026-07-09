@@ -275,51 +275,56 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* 我的灵感世界 - 入口卡片 */}
+        {/* 我的灵感世界 - 入口卡片 + 右侧背包 */}
         <View style={styles.section}>
-          <TouchableOpacity 
-            style={[styles.worldCard, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
-            activeOpacity={0.8}
-            onPress={() => router.push('/world')}
-          >
-            <View style={styles.worldCardContent}>
-              <View style={[styles.worldIconContainer, { backgroundColor: '#8FB99620' }]}>
-                <Text style={styles.worldIcon}>🌿</Text>
+          <View style={styles.worldRow}>
+            <TouchableOpacity 
+              style={[styles.worldCard, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
+              activeOpacity={0.8}
+              onPress={() => router.push('/world')}
+            >
+              <View style={styles.worldCardContent}>
+                <View style={[styles.worldIconContainer, { backgroundColor: '#8FB99620' }]}>
+                  <Text style={styles.worldIcon}>🌿</Text>
+                </View>
+                <View style={styles.worldTextContainer}>
+                  <Text style={[styles.worldTitle, { color: colors.foreground }]}>
+                    我的灵感世界
+                  </Text>
+                  <Text style={[styles.worldSubtitle, { color: colors.muted }]}>
+                    探索你创造的灵感天地
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={20} color={colors.muted} />
               </View>
-              <View style={styles.worldTextContainer}>
-                <Text style={[styles.worldTitle, { color: colors.foreground }]}>
-                  我的灵感世界
-                </Text>
-                <Text style={[styles.worldSubtitle, { color: colors.muted }]}>
-                  探索你创造的灵感天地
-                </Text>
-              </View>
-              <Feather name="chevron-right" size={20} color={colors.muted} />
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+            
+            {/* 右侧背包 - 细竖条 */}
+            <TouchableOpacity 
+              style={[styles.sideInventory, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
+              activeOpacity={0.8}
+              onPress={() => router.push('/inventory')}
+            >
+              <Feather name="package" size={20} color="#D4A574" />
+              <Text style={[styles.sideLabel, { color: colors.muted }]}>背包</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* 底部工具栏 */}
+        {/* 底部工具栏 - 回收站和隐私锁 */}
         <View style={styles.bottomToolbar}>
-          <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/inventory')}>
-            <View style={[styles.toolIconContainer, { backgroundColor: '#D4A57420' }]}>
-              <Feather name="package" size={20} color="#D4A574" />
+          <TouchableOpacity style={styles.circleToolItem} onPress={() => router.push('/trash')}>
+            <View style={[styles.circleToolIcon, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}>
+              <Feather name="trash-2" size={22} color="#A89B8C" />
             </View>
-            <Text style={[styles.toolLabel, { color: colors.muted }]}>背包</Text>
+            <Text style={[styles.circleToolLabel, { color: colors.muted }]}>回收站</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/trash')}>
-            <View style={[styles.toolIconContainer, { backgroundColor: '#A89B8C20' }]}>
-              <Feather name="trash-2" size={20} color="#A89B8C" />
+          <TouchableOpacity style={styles.circleToolItem} onPress={() => router.push('/lock')}>
+            <View style={[styles.circleToolIcon, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}>
+              <Feather name="lock" size={22} color="#8FB996" />
             </View>
-            <Text style={[styles.toolLabel, { color: colors.muted }]}>回收站</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.toolItem} onPress={() => router.push('/lock')}>
-            <View style={[styles.toolIconContainer, { backgroundColor: '#8FB99620' }]}>
-              <Feather name="lock" size={20} color="#8FB996" />
-            </View>
-            <Text style={[styles.toolLabel, { color: colors.muted }]}>隐私锁</Text>
+            <Text style={[styles.circleToolLabel, { color: colors.muted }]}>隐私锁</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -543,15 +548,49 @@ const styles = StyleSheet.create({
   worldSubtitle: {
     fontSize: 13,
   },
+  worldRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+  },
+  sideInventory: {
+    width: 50,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    gap: 6,
+  },
+  sideLabel: {
+    fontSize: 10,
+    fontWeight: '500',
+  },
   bottomToolbar: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 20,
-    paddingHorizontal: 24,
+    justifyContent: 'center',
+    gap: 40,
+    paddingVertical: 16,
     marginTop: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    marginHorizontal: 24,
-    borderRadius: 20,
+  },
+  circleToolItem: {
+    alignItems: 'center',
+  },
+  circleToolIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+    shadowColor: '#8B7355',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  circleToolLabel: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   toolItem: {
     alignItems: 'center',
