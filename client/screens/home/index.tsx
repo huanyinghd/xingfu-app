@@ -210,6 +210,42 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* 我的灵感世界 - 入口卡片 + 右侧背包 */}
+        <View style={styles.section}>
+          <View style={styles.worldRow}>
+            <TouchableOpacity 
+              style={[styles.worldCard, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
+              activeOpacity={0.8}
+              onPress={() => router.push('/world')}
+            >
+              <View style={styles.worldCardContent}>
+                <View style={[styles.worldIconContainer, { backgroundColor: '#8FB99620' }]}>
+                  <Text style={styles.worldIcon}>🌿</Text>
+                </View>
+                <View style={styles.worldTextContainer}>
+                  <Text style={[styles.worldTitle, { color: colors.foreground }]}>
+                    我的灵感世界
+                  </Text>
+                  <Text style={[styles.worldSubtitle, { color: colors.muted }]}>
+                    探索你创造的灵感天地
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={20} color={colors.muted} />
+              </View>
+            </TouchableOpacity>
+            
+            {/* 右侧背包 - 细长竖条 */}
+            <TouchableOpacity 
+              style={[styles.sideBag, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}
+              activeOpacity={0.7}
+              onPress={() => router.push('/inventory')}
+            >
+              <Text style={styles.sideBagIcon}>🎒</Text>
+              <Text style={[styles.sideBagCount, { color: colors.foreground }]}>{inventoryCount}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* 快捷操作 - 磨砂玻璃按钮 */}
         <View style={styles.section}>
           <View style={styles.quickActions}>
@@ -272,42 +308,6 @@ export default function HomeScreen() {
               color="#B8C5D6"
               onPress={() => router.push('/todos')}
             />
-          </View>
-        </View>
-
-        {/* 我的灵感世界 - 入口卡片 + 右侧背包 */}
-        <View style={styles.section}>
-          <View style={styles.worldRow}>
-            <TouchableOpacity 
-              style={[styles.worldCard, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
-              activeOpacity={0.8}
-              onPress={() => router.push('/world')}
-            >
-              <View style={styles.worldCardContent}>
-                <View style={[styles.worldIconContainer, { backgroundColor: '#8FB99620' }]}>
-                  <Text style={styles.worldIcon}>🌿</Text>
-                </View>
-                <View style={styles.worldTextContainer}>
-                  <Text style={[styles.worldTitle, { color: colors.foreground }]}>
-                    我的灵感世界
-                  </Text>
-                  <Text style={[styles.worldSubtitle, { color: colors.muted }]}>
-                    探索你创造的灵感天地
-                  </Text>
-                </View>
-                <Feather name="chevron-right" size={20} color={colors.muted} />
-              </View>
-            </TouchableOpacity>
-            
-            {/* 右侧背包 - 细竖条 */}
-            <TouchableOpacity 
-              style={[styles.sideInventory, { backgroundColor: 'rgba(255, 255, 255, 0.9)' }]}
-              activeOpacity={0.8}
-              onPress={() => router.push('/inventory')}
-            >
-              <Feather name="package" size={20} color="#D4A574" />
-              <Text style={[styles.sideLabel, { color: colors.muted }]}>背包</Text>
-            </TouchableOpacity>
           </View>
         </View>
 
