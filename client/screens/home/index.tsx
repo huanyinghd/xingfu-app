@@ -114,6 +114,7 @@ export default function HomeScreen() {
     todosCount: 0,
     completedTodosCount: 0,
   });
+  const [inventoryCount, setInventoryCount] = useState(3); // 背包中的木头数量
 
   const loadData = useCallback(async () => {
     const streakData = await getStreakData();
