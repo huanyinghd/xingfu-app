@@ -566,6 +566,21 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '500',
   },
+  sideBag: {
+    width: 50,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    gap: 6,
+  },
+  sideBagIcon: {
+    fontSize: 20,
+  },
+  sideBagCount: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
   bottomToolbar: {
     flexDirection: 'row',
     justifyContent: 'center',
