@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LogBox } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { Provider } from '@/components/Provider';
+import { EyeCareProvider } from '@/contexts/EyeCareContext';
 
 import '../global.css';
 
@@ -13,6 +14,7 @@ LogBox.ignoreLogs([
 export default function RootLayout() {
   return (
     <Provider>
+      <EyeCareProvider>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -104,6 +106,7 @@ export default function RootLayout() {
         />
       </Stack>
       <Toast />
+      </EyeCareProvider>
     </Provider>
   );
 }

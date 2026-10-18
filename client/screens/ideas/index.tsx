@@ -18,6 +18,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useTheme } from '@/hooks/useXingfu';
+import { EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { ideas, todos, notes, type Idea } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
 import { getRandomAffirmation } from '@/utils/rewards';
@@ -394,6 +395,7 @@ export default function IdeasScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
+        <EyeCareOverlay />
       </Modal>
     </View>
   );

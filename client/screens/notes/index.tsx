@@ -9,13 +9,16 @@ import {
   Modal,
   FlatList,
   Image,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useTheme } from '@/hooks/useXingfu';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { useEyeCare, EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { notes, Note } from '@/utils/storage';
 import { EMOTIONS, MATERIALS } from '@/utils/theme';
 import { triggerDrop } from '@/utils/inventory';
@@ -290,7 +293,15 @@ export default function NotesScreen() {
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
+          <KeyboardAwareScrollView
+            style={styles.modalContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+            enableOnAndroid
+            extraScrollHeight={24}
+            contentContainerStyle={{ paddingBottom: 48 }}
+          >
             {/* 标题 */}
             <TextInput
               style={[styles.titleInput, { color: colors.foreground }]}
@@ -403,9 +414,10 @@ export default function NotesScreen() {
               </TouchableOpacity>
             )}
 
-            <View style={{ height: 100 }} />
-          </ScrollView>
+            <View style={{ height: 24 }} />
+          </KeyboardAwareScrollView>
         </View>
+        <EyeCareOverlay />
       </Modal>
     </View>
   );

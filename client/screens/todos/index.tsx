@@ -8,12 +8,15 @@ import {
   Modal,
   Animated,
   Dimensions,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useXingfu';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
+import { EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { todos, Todo } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
 import { getRandomAffirmation } from '@/utils/rewards';
@@ -307,69 +310,75 @@ export default function TodoScreen() {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>
-                {editingTodo ? '编辑待办' : '新建待办'}
-              </Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Feather name="x" size={24} color={colors.muted} />
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{ justifyContent: 'flex-end' }}
+          >
+            <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
+              <View style={styles.modalHeader}>
+                <Text style={[styles.modalTitle, { color: colors.foreground }]}>
+                  {editingTodo ? '编辑待办' : '新建待办'}
+                </Text>
+                <TouchableOpacity onPress={() => setModalVisible(false)}>
+                  <Feather name="x" size={24} color={colors.muted} />
+                </TouchableOpacity>
+              </View>
+
+              <TextInput
+                style={[
+                  styles.input,
+                  { 
+                    backgroundColor: '#F8F8F8',
+                    color: colors.foreground,
+                  }
+                ]}
+                placeholder="输入待办内容..."
+                placeholderTextColor={colors.muted}
+                value={content}
+                onChangeText={setContent}
+                autoFocus
+              />
+
+              {/* 优先级选择 */}
+              <View style={styles.prioritySection}>
+                <Text style={[styles.priorityLabel, { color: colors.muted }]}>优先级</Text>
+                <View style={styles.priorityOptions}>
+                  {(['low', 'medium', 'high'] as const).map(p => (
+                    <TouchableOpacity
+                      key={p}
+                      style={[
+                        styles.priorityOption,
+                        {
+                          backgroundColor: priority === p 
+                            ? p === 'high' ? '#EF4444' : p === 'medium' ? '#F59E0B' : '#10B981'
+                            : colors.surfaceElevated,
+                        },
+                      ]}
+                      onPress={() => setPriority(p)}
+                    >
+                      <Text style={[
+                        styles.priorityOptionText,
+                        { color: priority === p ? '#FFF' : colors.foreground }
+                      ]}>
+                        {p === 'high' ? '高' : p === 'medium' ? '中' : '低'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.saveButton, { backgroundColor: '#10B981' }]}
+                onPress={handleSaveTodo}
+              >
+                <Feather name="check" size={18} color="#FFF" />
+                <Text style={styles.saveButtonText}>
+                  {editingTodo ? '保存' : '添加'}
+                </Text>
               </TouchableOpacity>
             </View>
-
-            <TextInput
-              style={[
-                styles.input,
-                { 
-                  backgroundColor: isDark ? colors.surfaceElevated : '#F8F8F8',
-                  color: colors.foreground,
-                }
-              ]}
-              placeholder="输入待办内容..."
-              placeholderTextColor={colors.muted}
-              value={content}
-              onChangeText={setContent}
-              autoFocus
-            />
-
-            {/* 优先级选择 */}
-            <View style={styles.prioritySection}>
-              <Text style={[styles.priorityLabel, { color: colors.muted }]}>优先级</Text>
-              <View style={styles.priorityOptions}>
-                {(['low', 'medium', 'high'] as const).map(p => (
-                  <TouchableOpacity
-                    key={p}
-                    style={[
-                      styles.priorityOption,
-                      {
-                        backgroundColor: priority === p 
-                          ? p === 'high' ? '#EF4444' : p === 'medium' ? '#F59E0B' : '#10B981'
-                          : colors.surfaceElevated,
-                      },
-                    ]}
-                    onPress={() => setPriority(p)}
-                  >
-                    <Text style={[
-                      styles.priorityOptionText,
-                      { color: priority === p ? '#FFF' : colors.foreground }
-                    ]}>
-                      {p === 'high' ? '高' : p === 'medium' ? '中' : '低'}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[styles.saveButton, { backgroundColor: '#10B981' }]}
-              onPress={handleSaveTodo}
-            >
-              <Feather name="check" size={18} color="#FFF" />
-              <Text style={styles.saveButtonText}>
-                {editingTodo ? '保存' : '添加'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+          </KeyboardAvoidingView>
+          <EyeCareOverlay />
         </View>
       </Modal>
 

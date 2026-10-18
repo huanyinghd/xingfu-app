@@ -1,26 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useColorScheme } from 'react-native';
 import dayjs from 'dayjs';
-import { LIGHT_THEME, DARK_THEME, isNightTime } from '@/utils/theme';
+import { LIGHT_THEME } from '@/utils/theme';
 
+/**
+ * 背景不再跟随时间变化，固定为日间（浅色木纹）主题。
+ * 夜间变暗变黄的「护眼模式」改为由首页的护眼按钮手动开关，见 EyeCareContext。
+ */
 export const useTheme = () => {
-  const systemColorScheme = useColorScheme();
-  const [isDark, setIsDark] = useState(isNightTime());
-
-  useEffect(() => {
-    // 每分钟检查一次时间
-    const interval = setInterval(() => {
-      setIsDark(isNightTime());
-    }, 60000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   return {
-    isDark,
-    theme: isDark ? DARK_THEME : LIGHT_THEME,
-    colors: isDark ? DARK_THEME : LIGHT_THEME,
+    isDark: false,
+    theme: LIGHT_THEME,
+    colors: LIGHT_THEME,
   };
 };
 
