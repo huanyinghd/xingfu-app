@@ -100,3 +100,5 @@ expo-env.d.ts
 *.tsbuildinfo
 node-compile-cache/
 .codegraph
+xingfu-app.apk
+client/android/

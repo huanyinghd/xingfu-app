@@ -14,8 +14,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "icon": "./assets/images/icon.png",
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
-    // 关闭新架构（New Architecture）以保证旧架构原生库兼容，避免APK启动闪退
-    "newArchEnabled": false,
+    // reanimated 4.x 强制要求启用新架构，必须开启
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
