@@ -2,6 +2,10 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import fs from "fs";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = process.env.PORT || 9091;
@@ -25,6 +29,16 @@ app.get('/api/v1/download-apk', (req, res) => {
   res.setHeader('Content-Type', 'application/vnd.android.package-archive');
   res.setHeader('Content-Disposition', 'attachment; filename="xingfu-app.apk"');
   res.sendFile(apkPath);
+});
+
+// 下载落地页
+const pagePath = path.join(__dirname, '..', 'public', 'download.html');
+app.get('/api/v1/download', (req, res) => {
+  if (!fs.existsSync(pagePath)) {
+    return res.status(404).send('页面不存在');
+  }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.sendFile(pagePath);
 });
 
 
