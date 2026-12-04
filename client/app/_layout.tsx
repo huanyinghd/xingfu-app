@@ -35,7 +35,7 @@ export default function RootLayout() {
         <Stack.Screen 
           name="index" 
           options={{ 
-            title: "星浮",
+            title: "星海之岛",
             headerShown: true,
           }} 
         />
@@ -60,7 +60,7 @@ export default function RootLayout() {
         <Stack.Screen 
           name="calendar" 
           options={{ 
-            title: "星浮日历",
+            title: "星海之岛日历",
           }} 
         />
         <Stack.Screen 
@@ -90,7 +90,7 @@ export default function RootLayout() {
         <Stack.Screen 
           name="inventory" 
           options={{ 
-            title: "星浮背包",
+            title: "星海之岛背包",
           }} 
         />
         <Stack.Screen 

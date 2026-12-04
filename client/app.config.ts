@@ -1,6 +1,6 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
-const appName = process.env.COZE_PROJECT_NAME || process.env.EXPO_PUBLIC_COZE_PROJECT_NAME || '应用';
+const appName = '星海之岛';
 const projectId = process.env.COZE_PROJECT_ID || process.env.EXPO_PUBLIC_COZE_PROJECT_ID;
 const slugAppName = projectId ? `app${projectId}` : 'myapp';
 
@@ -50,22 +50,22 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         "expo-image-picker",
         {
-          "photosPermission": `允许星浮App访问您的相册，以便您上传或保存图片。`,
-          "cameraPermission": `允许星浮App使用您的相机，以便您直接拍摄照片上传。`,
-          "microphonePermission": `允许星浮App访问您的麦克风，以便您拍摄带有声音的视频。`
+          "photosPermission": `允许星海之岛App访问您的相册，以便您上传或保存图片。`,
+          "cameraPermission": `允许星海之岛App使用您的相机，以便您直接拍摄照片上传。`,
+          "microphonePermission": `允许星海之岛App访问您的麦克风，以便您拍摄带有声音的视频。`
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": `星浮App需要访问您的位置以提供周边服务及导航功能。`
+          "locationWhenInUsePermission": `星海之岛App需要访问您的位置以提供周边服务及导航功能。`
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": `星浮App需要访问相机以拍摄照片和视频。`,
-          "microphonePermission": `星浮App需要访问麦克风以录制视频声音。`,
+          "cameraPermission": `星海之岛App需要访问相机以拍摄照片和视频。`,
+          "microphonePermission": `星海之岛App需要访问麦克风以录制视频声音。`,
           "recordAudioAndroid": true
         }
       ]

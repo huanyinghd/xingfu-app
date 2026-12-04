@@ -15,7 +15,7 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { LIGHT_THEME, WOOD_LIGHT } from '@/utils/theme';
 
 /**
- * 星浮统一 UI 组件库 —— 原木治愈暖光风
+ * 星海之岛统一 UI 组件库 —— 原木治愈暖光风
  * 全部颜色取自 LIGHT_THEME（与 global.css 令牌一致），禁止硬编码冷色。
  */
 

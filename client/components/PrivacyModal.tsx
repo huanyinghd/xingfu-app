@@ -31,7 +31,7 @@ export default function PrivacyModal({ visible, onAgree, onReadMore }: PrivacyMo
           {/* 标题 */}
           <View style={styles.header}>
             <Text style={styles.title}>隐私保护</Text>
-            <Text style={styles.subtitle}>感谢你信任星浮</Text>
+            <Text style={styles.subtitle}>感谢你信任星海之岛</Text>
           </View>
 
           {/* 图标 */}

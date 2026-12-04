@@ -186,7 +186,7 @@ export default function InventoryScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>星浮背包</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>星海之岛背包</Text>
         <View style={styles.totalBadge}>
           <Text style={[styles.totalText, { color: colors.foreground }]}>
             {totalMaterials}
@@ -305,7 +305,7 @@ export default function InventoryScreen() {
         <View style={[styles.tipCard, { backgroundColor: colors.surface }]}>
           <Feather name="star" size={18} color="#D9A05B" />
           <Text style={[styles.tipText, { color: colors.muted }]}>
-            每一种材料都来自你的行动。坚持记录，收集更多材料建造你的星浮世界吧！
+            每一种材料都来自你的行动。坚持记录，收集更多材料建造你的星海之岛世界吧！
           </Text>
         </View>
       </ScrollView>

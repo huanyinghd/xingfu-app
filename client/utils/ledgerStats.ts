@@ -324,7 +324,7 @@ export const buildMonthSummaryText = (
   summaries: DaySummary[]
 ): string => {
   const lines: string[] = [
-    `星浮记账 · ${dayjs(`${stats.month}-01`).format('YYYY年M月')}汇总`,
+    `星海之岛记账 · ${dayjs(`${stats.month}-01`).format('YYYY年M月')}汇总`,
     '──────────────────',
     `收入：¥${formatMoney(stats.income)}`,
     `支出：¥${formatMoney(stats.expense)}`,
@@ -346,6 +346,6 @@ export const buildMonthSummaryText = (
       );
     });
   }
-  lines.push('', '—— 由星浮自动生成');
+  lines.push('', '—— 由星海之岛自动生成');
   return lines.join('\n');
 };
