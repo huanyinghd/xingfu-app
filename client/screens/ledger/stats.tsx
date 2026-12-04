@@ -8,7 +8,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import dayjs from 'dayjs';
-import { PieChart, LineChart } from 'react-native-gifted-charts';
+import { LineChart } from 'react-native-gifted-charts';
 import { ledger, ledgerCustomCategories, LedgerRecord, LedgerCustomCategory } from '@/utils/storage';
 import {
   LedgerPage,
@@ -16,6 +16,7 @@ import {
   SectionTitle,
   EmptyState,
   CategoryChip,
+  CatBarChart,
   TEXT_MAIN,
   TEXT_MUTED,
 } from '@/components/ledger-ui';
@@ -83,17 +84,7 @@ export default function LedgerStatsScreen() {
         : '',
   }));
 
-  // 饼图数据（TOP8 其余合并为一个"其他"）
-  const pieData = [
-    ...breakdown.slice(0, 8).map((c) => ({ value: c.value, color: c.color, text: c.name })),
-    ...(breakdown.length > 8
-      ? [{
-          value: breakdown.slice(8).reduce((s, c) => s + c.value, 0),
-          color: '#C9BBA6',
-          text: '其他',
-        }]
-      : []),
-  ];
+  // 回归：消费分类柱状图数据由 breakdown 直接提供（保留金额与统计逻辑）
 
   return (
     <LedgerPage>
@@ -119,23 +110,10 @@ export default function LedgerStatsScreen() {
         </Card>
       ) : (
         <>
-          <SectionTitle>分类占比</SectionTitle>
+          <SectionTitle>消费种类金额</SectionTitle>
           <Card style={styles.chartCard}>
-            <PieChart
-              data={pieData}
-              donut
-              radius={92}
-              innerRadius={58}
-              strokeColor="#FFFFFF"
-              strokeWidth={2}
-              centerLabelComponent={() => (
-                <View style={styles.centerLabel}>
-                  <Text style={styles.centerLabelSmall}>支出</Text>
-                  <Text style={styles.centerLabelAmount} numberOfLines={1}>
-                    ¥{formatMoney(totalExpense)}
-                  </Text>
-                </View>
-              )}
+            <CatBarChart
+              data={breakdown.slice(0, 8).map(c => ({ name: c.name, value: c.value, color: c.color }))}
             />
             {/* 排行 */}
             <View style={styles.rankList}>

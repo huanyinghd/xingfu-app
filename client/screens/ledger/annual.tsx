@@ -3,13 +3,14 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import dayjs from 'dayjs';
-import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
+import { BarChart, LineChart } from 'react-native-gifted-charts';
 import { ledger, LedgerRecord } from '@/utils/storage';
 import {
   LedgerPage,
   Card,
   SectionTitle,
   AmountText,
+  CatBarChart,
   TEXT_MAIN,
   TEXT_MUTED,
   EXPENSE_COLOR,
@@ -54,12 +55,6 @@ export default function LedgerAnnualScreen() {
   const lineData = stats.monthly.map(m => ({
     value: m.balance,
     label: `${m.month}月`,
-  }));
-
-  const pieData = stats.categoryBreakdown.map((c, idx) => ({
-    value: c.value,
-    color: c.color,
-    text: Math.round(c.percent) + '%',
   }));
 
   return (
@@ -171,33 +166,18 @@ export default function LedgerAnnualScreen() {
         )}
       </Card>
 
-      {/* 分类占比 */}
+      {/* 消费种类金额 */}
       <Card style={styles.chartCard}>
-        <SectionTitle>全年支出分类占比</SectionTitle>
+        <SectionTitle>全年消费种类金额</SectionTitle>
         {stats.categoryBreakdown.length === 0 ? (
           <Text style={styles.chartEmpty}>本年暂无支出</Text>
         ) : (
-          <View style={styles.catWrap}>
-            <View style={styles.pieWrap}>
-              <PieChart
-                data={pieData}
-                donut
-                radius={78}
-                innerRadius={48}
-                innerCircleColor="#FFFFFF"
-                showText
-                textSize={11}
-                textColor="#FFFFFF"
-                centerLabelComponent={() => (
-                  <View style={{ alignItems: 'center' }}>
-                    <Text style={{ fontSize: 11, color: TEXT_MUTED }}>支出</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: TEXT_MAIN }}>
-                      ¥{formatMoney(stats.expense)}
-                    </Text>
-                  </View>
-                )}
-              />
-            </View>
+          <View>
+            <CatBarChart
+              data={stats.categoryBreakdown
+                .slice(0, 8)
+                .map(c => ({ name: c.name, value: c.value, color: c.color }))}
+            />
             <View style={styles.legendWrap}>
               {stats.categoryBreakdown.slice(0, 6).map(c => (
                 <View key={c.name} style={styles.legendRow}>

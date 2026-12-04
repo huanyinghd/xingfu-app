@@ -13,7 +13,7 @@ import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
-import { PieChart, LineChart } from 'react-native-gifted-charts';
+import { LineChart } from 'react-native-gifted-charts';
 import { ledger, ledgerBudget, LedgerRecord } from '@/utils/storage';
 import {
   LedgerPage,
@@ -22,6 +22,7 @@ import {
   EmptyState,
   CategoryChip,
   AmountText,
+  CatBarChart,
   EXPENSE_COLOR,
   INCOME_COLOR,
   TEXT_MAIN,
@@ -83,10 +84,6 @@ export default function LedgerMonthlyScreen() {
     Toast.show({ type: 'success', text1: '预算已更新', position: 'top' });
     load();
   };
-
-  const pieData = stats.categoryBreakdown
-    .slice(0, 8)
-    .map(c => ({ value: c.value, color: c.color, text: c.name }));
 
   const lineData = stats.dailyTrend.map((d, i) => ({
     value: d.value,
@@ -223,34 +220,25 @@ export default function LedgerMonthlyScreen() {
         )}
       </Card>
 
-      {/* 分类占比 */}
-      <SectionTitle>分类占比</SectionTitle>
+      {/* 消费种类金额 */}
+      <SectionTitle>消费种类金额</SectionTitle>
       {stats.categoryBreakdown.length === 0 ? (
         <Card>
-          <EmptyState icon="pie-chart" text="本月暂无支出" />
+          <EmptyState icon="bar-chart-2" text="本月暂无支出" />
         </Card>
       ) : (
         <Card style={styles.chartCard}>
-          <PieChart
-            data={pieData}
-            donut
-            radius={88}
-            innerRadius={54}
-            strokeColor="#FFFFFF"
-            strokeWidth={2}
-            centerLabelComponent={() => (
-              <View style={styles.centerLabel}>
-                <Text style={styles.centerSmall}>支出</Text>
-                <Text style={styles.centerAmount} numberOfLines={1}>¥{formatMoney(stats.expense)}</Text>
-              </View>
-            )}
+          <CatBarChart
+            data={stats.categoryBreakdown
+              .slice(0, 8)
+              .map(c => ({ name: c.name, value: c.value, color: c.color }))}
           />
           <View style={styles.legend}>
             {stats.categoryBreakdown.slice(0, 6).map(c => (
               <View key={c.categoryId} style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: c.color }]} />
                 <Text style={styles.legendName}>{c.name}</Text>
-                <Text style={styles.legendValue}>{c.percent}%</Text>
+                <Text style={styles.legendValue}>¥{formatMoney(c.value)}</Text>
               </View>
             ))}
           </View>

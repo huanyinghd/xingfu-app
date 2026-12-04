@@ -9,6 +9,7 @@ import {
   Card,
   SectionTitle,
   AmountText,
+  CatBarChart,
   TEXT_MAIN,
   TEXT_MUTED,
   EXPENSE_COLOR,
@@ -58,13 +59,13 @@ const QuarterCard: React.FC<{
       </View>
     </View>
     {quarter.categoryBreakdown.length > 0 ? (
-      <View style={styles.qTags}>
-        {quarter.categoryBreakdown.slice(0, 3).map(c => (
-          <View key={c.name} style={styles.qTag}>
-            <View style={[styles.qTagDot, { backgroundColor: c.color }]} />
-            <Text style={styles.qTagText}>{c.name} {Math.round(c.percent)}%</Text>
-          </View>
-        ))}
+      <View style={styles.qBar}>
+        <CatBarChart
+          data={quarter.categoryBreakdown
+            .slice(0, 5)
+            .map(c => ({ name: c.name, value: c.value, color: c.color }))}
+          height={110}
+        />
       </View>
     ) : (
       <Text style={styles.qEmpty}>本季度暂无账目</Text>
@@ -206,6 +207,7 @@ const styles = StyleSheet.create({
   qLabel: { fontSize: 12, color: TEXT_MUTED, marginBottom: 5 },
   qValue: { fontSize: 16, fontWeight: '800' },
   qTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  qBar: { marginTop: 12 },
   qTag: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FAF5EF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
   qTagDot: { width: 8, height: 8, borderRadius: 4 },
   qTagText: { fontSize: 11, fontWeight: '600', color: TEXT_MUTED },

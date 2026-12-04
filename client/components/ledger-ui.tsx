@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { BarChart } from 'react-native-gifted-charts';
 import { formatMoney } from '@/utils/ledgerStats';
 
 export const WOOD_BG = '#F3E7D5';
@@ -201,3 +202,54 @@ const styles = StyleSheet.create({
   },
   entryLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: TEXT_MAIN },
 });
+
+/**
+ * 消费分类柱状图：展示各分类支出金额高低
+ * 配色延续原木奶油暖色系（由各分类 color 提供）
+ */
+export const CatBarChart: React.FC<{
+  data: Array<{ name: string; value: number; color: string }>;
+  height?: number;
+}> = ({ data, height = 180 }) => {
+  const [width, setWidth] = useState(0);
+  const items = data.slice(0, 8).map(c => ({
+    value: Math.round(c.value * 100) / 100,
+    label: c.name,
+    frontColor: c.color,
+  }));
+  if (items.length === 0) return null;
+  const maxV = Math.max(...items.map(i => i.value), 1);
+  const chartMax = Math.max(Math.ceil((maxV * 1.25) / 10) * 10, 10);
+  return (
+    <View
+      style={{ width: '100%' }}
+      onLayout={e => {
+        const w = e.nativeEvent.layout.width;
+        if (w > 0) setWidth(w);
+      }}
+    >
+      {width > 0 && (
+        <BarChart
+          data={items}
+          width={width}
+          height={height}
+          barWidth={Math.max(18, Math.min(36, Math.floor((width - 48) / items.length - 12)))}
+          spacing={12}
+          initialSpacing={12}
+          endSpacing={12}
+          maxValue={chartMax}
+          noOfSections={4}
+          yAxisThickness={0}
+          xAxisThickness={1}
+          xAxisColor="#E7DCCB"
+          rulesColor="#EFE7DA"
+          barBorderTopLeftRadius={6}
+          barBorderTopRightRadius={6}
+          yAxisTextStyle={{ color: TEXT_MUTED, fontSize: 10 }}
+          xAxisLabelTextStyle={{ color: TEXT_MAIN, fontSize: 10, fontWeight: '600' }}
+          isAnimated
+        />
+      )}
+    </View>
+  );
+};
