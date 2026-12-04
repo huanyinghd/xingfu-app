@@ -14,6 +14,10 @@ export const STORAGE_KEYS = {
   INVENTORY: '@xingfu_inventory',
   STREAK_DATA: '@xingfu_streak_data',
   SETTINGS: '@xingfu_settings',
+  LEDGER_RECORDS: '@xingfu_ledger_records',
+  LEDGER_CUSTOM_CATEGORIES: '@xingfu_ledger_custom_categories',
+  LEDGER_BUDGET: '@xingfu_ledger_budget',
+  LEDGER_RECENT_CATEGORIES: '@xingfu_ledger_recent_categories',
 } as const;
 
 // 灵感类型
@@ -58,6 +62,37 @@ export interface Todo {
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
+}
+
+// 记账记录类型
+export type LedgerRecordType = 'income' | 'expense';
+
+export interface LedgerRecord {
+  id: string;
+  type: LedgerRecordType;
+  /** 金额（元），保留两位小数 */
+  amount: number;
+  categoryId: string;
+  categoryName: string;
+  /** Feather 图标名，冗余存储便于离线渲染 */
+  categoryIcon: string;
+  categoryColor: string;
+  note?: string;
+  /** 消费日期 YYYY-MM-DD */
+  date: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+// 自定义记账分类
+export interface LedgerCustomCategory {
+  id: string;
+  name: string;
+  type: LedgerRecordType;
+  group: 'clothing' | 'food' | 'housing' | 'transport' | 'other' | 'income';
+  color: string;
+  createdAt: string;
 }
 
 // 回收站项类型
@@ -641,4 +676,127 @@ export const BUILDINGS: BuildingDefinition[] = [
 // 灵感形状
 export const IDEA_SHAPES = ['rectangle', 'circle', 'ellipse', 'softRect', 'smallSquare', 'standard'] as const;
 export type IdeaShape = typeof IDEA_SHAPES[number];
+
+// ==================== 记账模块 ====================
+
+// 记账记录 CRUD
+export const ledger = {
+  async getAll(): Promise<LedgerRecord[]> {
+    const data = await storage.get<LedgerRecord[]>(STORAGE_KEYS.LEDGER_RECORDS);
+    return data?.filter(r => !r.deletedAt) || [];
+  },
+
+  async getByDate(date: string): Promise<LedgerRecord[]> {
+    const all = await this.getAll();
+    return all.filter(r => r.date === date);
+  },
+
+  async create(input: {
+    type: LedgerRecordType;
+    amount: number;
+    categoryId: string;
+    categoryName: string;
+    categoryIcon: string;
+    categoryColor: string;
+    note?: string;
+    date: string;
+  }): Promise<LedgerRecord> {
+    const all = await storage.get<LedgerRecord[]>(STORAGE_KEYS.LEDGER_RECORDS) || [];
+    const record: LedgerRecord = {
+      id: generateId(),
+      type: input.type,
+      amount: Math.round(input.amount * 100) / 100,
+      categoryId: input.categoryId,
+      categoryName: input.categoryName,
+      categoryIcon: input.categoryIcon,
+      categoryColor: input.categoryColor,
+      note: input.note?.trim() || undefined,
+      date: input.date,
+      createdAt: dayjs().toISOString(),
+      updatedAt: dayjs().toISOString(),
+    };
+    all.push(record);
+    await storage.set(STORAGE_KEYS.LEDGER_RECORDS, all);
+    return record;
+  },
+
+  async update(id: string, updates: Partial<Omit<LedgerRecord, 'id' | 'createdAt'>>): Promise<LedgerRecord | null> {
+    const all = await storage.get<LedgerRecord[]>(STORAGE_KEYS.LEDGER_RECORDS) || [];
+    const index = all.findIndex(r => r.id === id);
+    if (index === -1) return null;
+    const amount = updates.amount !== undefined ? Math.round(updates.amount * 100) / 100 : all[index].amount;
+    all[index] = {
+      ...all[index],
+      ...updates,
+      amount,
+      note: updates.note !== undefined ? updates.note.trim() || undefined : all[index].note,
+      updatedAt: dayjs().toISOString(),
+    };
+    await storage.set(STORAGE_KEYS.LEDGER_RECORDS, all);
+    return all[index];
+  },
+
+  async delete(id: string): Promise<boolean> {
+    const all = await storage.get<LedgerRecord[]>(STORAGE_KEYS.LEDGER_RECORDS) || [];
+    const index = all.findIndex(r => r.id === id);
+    if (index === -1) return false;
+    all[index].deletedAt = dayjs().toISOString();
+    await storage.set(STORAGE_KEYS.LEDGER_RECORDS, all);
+    return true;
+  },
+};
+
+// 自定义分类 CRUD
+export const ledgerCustomCategories = {
+  async getAll(): Promise<LedgerCustomCategory[]> {
+    const data = await storage.get<LedgerCustomCategory[]>(STORAGE_KEYS.LEDGER_CUSTOM_CATEGORIES);
+    return data || [];
+  },
+
+  async create(input: Omit<LedgerCustomCategory, 'id' | 'createdAt'>): Promise<LedgerCustomCategory> {
+    const all = await this.getAll();
+    const category: LedgerCustomCategory = {
+      id: generateId(),
+      ...input,
+      createdAt: dayjs().toISOString(),
+    };
+    all.push(category);
+    await storage.set(STORAGE_KEYS.LEDGER_CUSTOM_CATEGORIES, all);
+    return category;
+  },
+
+  async remove(id: string): Promise<boolean> {
+    const all = await this.getAll();
+    const next = all.filter(c => c.id !== id);
+    if (next.length === all.length) return false;
+    await storage.set(STORAGE_KEYS.LEDGER_CUSTOM_CATEGORIES, next);
+    return true;
+  },
+};
+
+// 月度预算（单位：元）
+export const ledgerBudget = {
+  async get(): Promise<number> {
+    const value = await storage.get<number>(STORAGE_KEYS.LEDGER_BUDGET);
+    return typeof value === 'number' && value > 0 ? value : 3000;
+  },
+
+  async set(value: number): Promise<boolean> {
+    return storage.set(STORAGE_KEYS.LEDGER_BUDGET, Math.round(value * 100) / 100);
+  },
+};
+
+// 最近使用分类（记录 categoryId，最近使用优先）
+export const ledgerRecent = {
+  async get(): Promise<string[]> {
+    const data = await storage.get<string[]>(STORAGE_KEYS.LEDGER_RECENT_CATEGORIES);
+    return Array.isArray(data) ? data : [];
+  },
+
+  async record(categoryId: string): Promise<void> {
+    const current = await this.get();
+    const next = [categoryId, ...current.filter(id => id !== categoryId)].slice(0, 6);
+    await storage.set(STORAGE_KEYS.LEDGER_RECENT_CATEGORIES, next);
+  },
+};
 

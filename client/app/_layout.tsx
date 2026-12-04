@@ -98,11 +98,60 @@ export default function RootLayout() {
             title: "隐私政策",
           }} 
         />
-        <Stack.Screen 
-          name="note-detail" 
-          options={{ 
-            title: "笔记详情",
-          }} 
+        <Stack.Screen
+          name="ledger"
+          options={{
+            title: "记账",
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="ledger-stats"
+          options={{
+            title: "分类统计",
+            headerStyle: { backgroundColor: '#F3E7D5' },
+            headerTintColor: '#4A3826',
+          }}
+        />
+        <Stack.Screen
+          name="ledger-monthly"
+          options={{
+            title: "月度分析",
+            headerStyle: { backgroundColor: '#F3E7D5' },
+            headerTintColor: '#4A3826',
+          }}
+        />
+        <Stack.Screen
+          name="ledger-month-summary"
+          options={{
+            title: "月度汇总",
+            headerStyle: { backgroundColor: '#F3E7D5' },
+            headerTintColor: '#4A3826',
+          }}
+        />
+        <Stack.Screen
+          name="ledger-quarterly"
+          options={{
+            title: "季度汇总",
+            headerStyle: { backgroundColor: '#F3E7D5' },
+            headerTintColor: '#4A3826',
+          }}
+        />
+        <Stack.Screen
+          name="ledger-annual"
+          options={{
+            title: "年度汇总",
+            headerStyle: { backgroundColor: '#F3E7D5' },
+            headerTintColor: '#4A3826',
+          }}
+        />
+        <Stack.Screen
+          name="ledger-categories"
+          options={{
+            title: "分类管理",
+            headerStyle: { backgroundColor: '#F3E7D5' },
+            headerTintColor: '#4A3826',
+          }}
         />
       </Stack>
       <Toast />

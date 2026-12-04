@@ -158,6 +158,27 @@ export default function HomeScreen() {
               </View>
             </View>
 
+            {/* 生活账本：记账入口 */}
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: foreground }]}>生活账本</Text>
+              <TouchableOpacity
+                style={styles.inspirationCard}
+                activeOpacity={0.85}
+                onPress={() => router.push('/ledger')}
+              >
+                <View style={[styles.inspirationIcon, { backgroundColor: '#F0B46226' }]}>
+                  <Feather name="book-open" size={24} color="#D4A574" />
+                </View>
+                <View style={styles.inspirationText}>
+                  <Text style={[styles.inspirationTitle, { color: foreground }]}>每日记账</Text>
+                  <Text style={[styles.inspirationDesc, { color: muted }]}>
+                    记下每一笔，看清收支与趋势
+                  </Text>
+                </View>
+                <Feather name="arrow-right" size={22} color="#B98A45" />
+              </TouchableOpacity>
+            </View>
+
             {/* 我的灵感世界 + 右侧背包 */}
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: foreground }]}>灵感世界</Text>
