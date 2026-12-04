@@ -19,7 +19,7 @@ const MATERIALS = [
     id: 'stardust', 
     name: '灵感星尘', 
     emoji: '✨', 
-    color: '#8B5CF6', 
+    color: '#D4A574', 
     rarity: '普通',
     source: '记录灵感',
     drop: '+5',
@@ -28,7 +28,7 @@ const MATERIALS = [
     id: 'action_brick', 
     name: '行动石砖', 
     emoji: '🧱', 
-    color: '#F59E0B', 
+    color: '#D9A05B', 
     rarity: '普通',
     source: '完成待办',
     drop: '+8',
@@ -37,7 +37,7 @@ const MATERIALS = [
     id: 'knowledge_crystal', 
     name: '知识水晶', 
     emoji: '💎', 
-    color: '#3B82F6', 
+    color: '#8FB996', 
     rarity: '稀有',
     source: '深度笔记(>300字)',
     drop: '+12',
@@ -46,7 +46,7 @@ const MATERIALS = [
     id: 'vine', 
     name: '缠绕藤蔓', 
     emoji: '🌿', 
-    color: '#10B981', 
+    color: '#9BBF8A', 
     rarity: '稀有',
     source: '回顾旧灵感',
     drop: '+3',
@@ -55,7 +55,7 @@ const MATERIALS = [
     id: 'steel_frame', 
     name: '恒心钢架', 
     emoji: '⛓️', 
-    color: '#EF4444', 
+    color: '#D4877A', 
     rarity: '史诗',
     source: '连续打卡7天',
     drop: '+1',
@@ -64,7 +64,7 @@ const MATERIALS = [
     id: 'blueprint', 
     name: '蓝图碎片', 
     emoji: '📜', 
-    color: '#EC4899', 
+    color: '#E8B87A', 
     rarity: '传说',
     source: '周末复盘',
     drop: '+1',
@@ -73,10 +73,10 @@ const MATERIALS = [
 
 const RARITY_ORDER: Record<string, number> = { '传说': 4, '史诗': 3, '稀有': 2, '普通': 1 };
 const RARITY_COLORS: Record<string, string> = {
-  '普通': '#9CA3AF',
-  '稀有': '#3B82F6',
-  '史诗': '#EF4444',
-  '传说': '#EC4899',
+  '普通': '#A89B8C',
+  '稀有': '#8FB996',
+  '史诗': '#D4877A',
+  '传说': '#E8B87A',
 };
 
 export default function InventoryScreen() {
@@ -162,7 +162,7 @@ export default function InventoryScreen() {
             {count}
           </Text>
           {unlocked && (
-            <Text style={[styles.dropRate, { color: '#10B981' }]}>
+            <Text style={[styles.dropRate, { color: '#9BBF8A' }]}>
               {material.drop}
             </Text>
           )}
@@ -176,7 +176,7 @@ export default function InventoryScreen() {
       {/* 背景 */}
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+          ? ['#2C2418', '#3D3224', '#2C2418'] 
           : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
         style={StyleSheet.absoluteFill}
       />
@@ -203,7 +203,7 @@ export default function InventoryScreen() {
         <View style={[styles.statsCard, { backgroundColor: colors.surface }]}>
           <View style={styles.statItem}>
             <Text style={styles.statEmoji}>✨</Text>
-            <Text style={[styles.statValue, { color: '#8B5CF6' }]}>
+            <Text style={[styles.statValue, { color: '#D4A574' }]}>
               {inventory.stardust || 0}
             </Text>
             <Text style={[styles.statLabel, { color: colors.muted }]}>星尘</Text>
@@ -211,7 +211,7 @@ export default function InventoryScreen() {
           <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
           <View style={styles.statItem}>
             <Text style={styles.statEmoji}>🏗️</Text>
-            <Text style={[styles.statValue, { color: '#10B981' }]}>
+            <Text style={[styles.statValue, { color: '#9BBF8A' }]}>
               {buildings.length}
             </Text>
             <Text style={[styles.statLabel, { color: colors.muted }]}>建筑</Text>
@@ -219,7 +219,7 @@ export default function InventoryScreen() {
           <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
           <View style={styles.statItem}>
             <Text style={styles.statEmoji}>📦</Text>
-            <Text style={[styles.statValue, { color: '#3B82F6' }]}>
+            <Text style={[styles.statValue, { color: '#8FB996' }]}>
               {Object.keys(inventory).length}
             </Text>
             <Text style={[styles.statLabel, { color: colors.muted }]}>种类</Text>
@@ -275,7 +275,7 @@ export default function InventoryScreen() {
             
             <View style={styles.detailRow}>
               <Text style={[styles.detailLabel, { color: colors.muted }]}>每次掉落</Text>
-              <Text style={[styles.detailValue, { color: '#10B981' }]}>
+              <Text style={[styles.detailValue, { color: '#9BBF8A' }]}>
                 {selectedMaterial.drop}
               </Text>
             </View>
@@ -303,7 +303,7 @@ export default function InventoryScreen() {
 
         {/* 提示 */}
         <View style={[styles.tipCard, { backgroundColor: colors.surface }]}>
-          <Feather name="star" size={18} color="#F59E0B" />
+          <Feather name="star" size={18} color="#D9A05B" />
           <Text style={[styles.tipText, { color: colors.muted }]}>
             每一种材料都来自你的行动。坚持记录，收集更多材料建造你的星浮世界吧！
           </Text>

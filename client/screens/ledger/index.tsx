@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   ImageBackground,
   Alert,
   Platform,
@@ -16,6 +15,7 @@ import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useEyeCare, EyeCareOverlay } from '@/contexts/EyeCareContext';
+import { PressableScale } from '@/components/ui';
 import {
   ledger,
   ledgerCustomCategories,
@@ -49,7 +49,7 @@ const RecordRow: React.FC<{
   category: LedgerCategory;
   onPress: () => void;
 }> = ({ record, category, onPress }) => (
-  <TouchableOpacity style={styles.recordRow} activeOpacity={0.7} onPress={onPress}>
+  <PressableScale style={styles.recordRow} onPress={onPress}>
     <CategoryChip icon={category.icon} color={category.color} size={42} />
     <View style={styles.recordInfo}>
       <Text style={styles.recordName} numberOfLines={1}>
@@ -70,7 +70,7 @@ const RecordRow: React.FC<{
       {record.type === 'expense' ? '-' : '+'}¥{formatMoney(record.amount)}
     </Text>
     <Feather name="chevron-right" size={16} color="#D5CBBE" />
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 /** 今日汇总卡内部三列 */
@@ -209,9 +209,8 @@ export default function LedgerHomeScreen() {
                 <Text style={styles.title}>记账</Text>
                 <Text style={styles.subtitle}>{dayjs().format('YYYY年MM月DD日')}</Text>
               </View>
-              <TouchableOpacity
+              <PressableScale
                 style={[styles.eyeCareButton, isEyeCare && styles.eyeCareButtonActive]}
-                activeOpacity={0.8}
                 onPress={toggle}
               >
                 <Feather
@@ -219,7 +218,7 @@ export default function LedgerHomeScreen() {
                   size={20}
                   color={isEyeCare ? '#8A5A10' : '#A58A5E'}
                 />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
 
             {/* 今日汇总 */}
@@ -243,10 +242,10 @@ export default function LedgerHomeScreen() {
                   color={todaySummary.balance >= 0 ? TEXT_MAIN : EXPENSE_COLOR}
                 />
               </View>
-              <TouchableOpacity style={styles.addBtn} onPress={openCreate} activeOpacity={0.85}>
+              <PressableScale style={styles.addBtn} onPress={openCreate}>
                 <Feather name="plus" size={20} color="#FFFFFF" />
                 <Text style={styles.addBtnText}>记一笔</Text>
-              </TouchableOpacity>
+              </PressableScale>
             </Card>
 
             {/* 数据分析入口 */}
@@ -292,13 +291,12 @@ export default function LedgerHomeScreen() {
             )}
 
             {/* 悬浮新增按钮 */}
-            <TouchableOpacity
+            <PressableScale
               style={[styles.fab, { bottom: insets.bottom + 24 }]}
               onPress={openCreate}
-              activeOpacity={0.85}
             >
               <Feather name="plus" size={28} color="#FFFFFF" />
-            </TouchableOpacity>
+            </PressableScale>
           </ScrollView>
         </View>
       </ImageBackground>

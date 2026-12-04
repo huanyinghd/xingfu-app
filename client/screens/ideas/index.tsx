@@ -297,7 +297,7 @@ export default function IdeasScreen() {
         activeOpacity={0.8}
       >
         <LinearGradient
-          colors={['#8B5CF6', '#A78BFA']}
+          colors={['#D4A574', '#EAC7A2']}
           style={styles.addButtonGradient}
         >
           <Feather name="plus" size={28} color="#FFF" />
@@ -326,11 +326,11 @@ export default function IdeasScreen() {
             { backgroundColor: 'rgba(255, 255, 255, 0.98)' }
           ]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: '#1F2937' }]}>
+              <Text style={[styles.modalTitle, { color: '#5D4E37' }]}>
                 {editingIdea ? '编辑灵感' : '记录灵感'}
               </Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Feather name="x" size={24} color="#6B7280" />
+                <Feather name="x" size={24} color="#A89B8C" />
               </TouchableOpacity>
             </View>
 
@@ -338,13 +338,13 @@ export default function IdeasScreen() {
               style={[
                 styles.input,
                 {
-                  backgroundColor: '#F9FAFB',
-                  color: '#1F2937',
+                  backgroundColor: '#F5F0E8',
+                  color: '#5D4E37',
                   borderColor: '#E5E7EB',
                 }
               ]}
               placeholder="写下你的灵感..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#A89B8C"
               multiline
               value={newContent}
               onChangeText={setNewContent}
@@ -358,22 +358,22 @@ export default function IdeasScreen() {
                     style={[styles.actionButton, { backgroundColor: '#FEE2E2' }]}
                     onPress={handleDeleteIdea}
                   >
-                    <Feather name="trash-2" size={18} color="#EF4444" />
-                    <Text style={[styles.actionButtonText, { color: '#EF4444' }]}>删除</Text>
+                    <Feather name="trash-2" size={18} color="#D4877A" />
+                    <Text style={[styles.actionButtonText, { color: '#D4877A' }]}>删除</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, { backgroundColor: '#DBEAFE' }]}
                     onPress={handleExpandToNote}
                   >
-                    <Feather name="file-text" size={18} color="#3B82F6" />
-                    <Text style={[styles.actionButtonText, { color: '#3B82F6' }]}>扩展笔记</Text>
+                    <Feather name="file-text" size={18} color="#8FB996" />
+                    <Text style={[styles.actionButtonText, { color: '#8FB996' }]}>扩展笔记</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, { backgroundColor: '#D1FAE5' }]}
                     onPress={handleConvertToTodo}
                   >
-                    <Feather name="check-square" size={18} color="#10B981" />
-                    <Text style={[styles.actionButtonText, { color: '#10B981' }]}>转待办</Text>
+                    <Feather name="check-square" size={18} color="#9BBF8A" />
+                    <Text style={[styles.actionButtonText, { color: '#9BBF8A' }]}>转待办</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, styles.primaryButton]}
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   fragmentContent: {
     fontSize: 13,
     lineHeight: 18,
-    color: '#1F2937',
+    color: '#5D4E37',
     fontWeight: '500',
     textShadowColor: 'rgba(255, 255, 255, 0.8)',
     textShadowOffset: { width: 0, height: 1 },
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#8B5CF6',
+        shadowColor: '#D4A574',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   primaryButton: {
-    backgroundColor: '#8B5CF6',
+    backgroundColor: '#D4A574',
   },
   primaryButtonText: {
     color: '#FFF',

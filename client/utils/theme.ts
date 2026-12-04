@@ -1,5 +1,28 @@
 import { useColorScheme } from 'react-native';
 import dayjs from 'dayjs';
+import { TextStyle } from 'react-native';
+
+// 统一木纹背景资产（所有页面复用同一张，保证纹理一致）
+export const WOOD_LIGHT = require('@/assets/wood-light.jpeg');
+export const WOOD_DARK = require('@/assets/wood-dark.jpeg');
+
+// 与 global.css 令牌保持一致的语义色（唯一颜色来源的 JS 镜像，modify 时需同步 global.css）
+export const SEMANTIC = {
+  brand: '#D4A574',        // 原木 primary
+  brandAlt: '#8FB996',     // 自然绿 secondary / accent
+  brandWarm: '#E8B87A',    // 温暖橙 warning
+  background: '#FAF5EF',   // 奶油底色
+  surface: '#FFFFFF',      // 纯白卡片
+  surfaceElevated: '#F5F0E8',
+  foreground: '#5D4E37',   // 温暖深棕
+  muted: '#A89B8C',        // 温暖灰
+  danger: '#D4877A',       // 柔和红
+  border: '#E8DFD4',       // 浅木边框
+  shadow: 'rgba(139, 115, 85, 0.1)',
+} as const;
+
+// 数字/统计统一等宽数字，避免跳动
+export const NUMERIC: TextStyle = { fontVariant: ['tabular-nums'] };
 
 // 日间模式颜色 - 清新原木奶油风
 export const LIGHT_THEME = {
@@ -104,7 +127,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '✨',
     description: '记录灵感时飘落的星尘',
     rarity: 'common',
-    color: '#8B5CF6',
+    color: '#D4A574',
   },
   {
     id: 'action_brick',
@@ -112,7 +135,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '🧱',
     description: '完成待办后凝结的石砖',
     rarity: 'common',
-    color: '#F59E0B',
+    color: '#C99B6A',
   },
   {
     id: 'knowledge_crystal',
@@ -120,7 +143,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '💎',
     description: '深度笔记中凝结的结晶',
     rarity: 'rare',
-    color: '#3B82F6',
+    color: '#8FB996',
   },
   {
     id: 'vine_tendril',
@@ -128,7 +151,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '🌿',
     description: '回顾灵感时萌发的藤蔓',
     rarity: 'rare',
-    color: '#10B981',
+    color: '#9BBF8A',
   },
   {
     id: 'steel_frame',
@@ -136,7 +159,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '⛓️',
     description: '连续打卡七天的馈赠',
     rarity: 'epic',
-    color: '#6366F1',
+    color: '#B08968',
   },
   {
     id: 'blueprint_shard',
@@ -144,7 +167,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '📜',
     description: '周末复盘时收获的碎片',
     rarity: 'legendary',
-    color: '#EC4899',
+    color: '#E8B87A',
   },
 ];
 
@@ -217,10 +240,10 @@ export const DROP_RULES = {
 
 // 稀有度颜色
 export const RARITY_COLORS = {
-  common: '#9CA3AF',
-  rare: '#3B82F6',
-  epic: '#8B5CF6',
-  legendary: '#F59E0B',
+  common: '#A89B8C',
+  rare: '#8FB996',
+  epic: '#D4A574',
+  legendary: '#D9A05B',
 };
 
 // 稀有度名称

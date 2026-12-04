@@ -177,7 +177,7 @@ export default function CalendarScreen() {
       {/* 背景 */}
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+          ? ['#2C2418', '#3D3224', '#2C2418'] 
           : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
         style={StyleSheet.absoluteFill}
       />

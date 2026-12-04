@@ -25,7 +25,7 @@ export default function ConfirmModal({
   message,
   confirmText = '确定',
   cancelText = '取消',
-  confirmColor = '#EF4444',
+  confirmColor = '#D4877A',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -111,13 +111,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#5D4E37',
     textAlign: 'center',
     marginBottom: 8,
   },
   message: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#A89B8C',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -134,13 +134,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F5F0E8',
   },
   confirmButton: {},
   cancelText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#6B7280',
+    color: '#A89B8C',
   },
   confirmText: {
     fontSize: 15,

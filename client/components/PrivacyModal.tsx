@@ -82,7 +82,7 @@ export default function PrivacyModal({ visible, onAgree, onReadMore }: PrivacyMo
               onPress={onReadMore}
             >
               <Text style={styles.policyText}>阅读完整隐私政策</Text>
-              <Feather name="chevron-right" size={16} color="#8B5CF6" />
+              <Feather name="chevron-right" size={16} color="#D4A574" />
             </TouchableOpacity>
           </ScrollView>
 
@@ -136,12 +136,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#5D4E37',
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#A89B8C',
   },
   iconContainer: {
     alignItems: 'center',
@@ -172,12 +172,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: '#5D4E37',
     marginBottom: 4,
   },
   sectionDesc: {
     fontSize: 13,
-    color: '#6B7280',
+    color: '#A89B8C',
     lineHeight: 18,
   },
   policyLink: {
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   },
   policyText: {
     fontSize: 14,
-    color: '#8B5CF6',
+    color: '#D4A574',
     marginRight: 4,
   },
   buttons: {
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   agreeButton: {
-    backgroundColor: '#8B5CF6',
+    backgroundColor: '#D4A574',
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: 'center',

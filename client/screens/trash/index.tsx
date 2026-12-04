@@ -21,13 +21,13 @@ dayjs.extend(relativeTime);
 const getTypeInfo = (type: string) => {
   switch (type) {
     case 'idea':
-      return { emoji: '✨', label: '灵感', color: '#8B5CF6' };
+      return { emoji: '✨', label: '灵感', color: '#D4A574' };
     case 'note':
-      return { emoji: '📝', label: '笔记', color: '#3B82F6' };
+      return { emoji: '📝', label: '笔记', color: '#8FB996' };
     case 'todo':
-      return { emoji: '✅', label: '待办', color: '#10B981' };
+      return { emoji: '✅', label: '待办', color: '#9BBF8A' };
     default:
-      return { emoji: '📄', label: '文件', color: '#9CA3AF' };
+      return { emoji: '📄', label: '文件', color: '#A89B8C' };
   }
 };
 
@@ -129,8 +129,8 @@ export default function TrashScreen() {
               {typeInfo.label}
             </Text>
           </View>
-          <View style={[styles.daysLeftBadge, { backgroundColor: daysLeft <= 7 ? '#EF444420' : colors.surfaceElevated }]}>
-            <Text style={[styles.daysLeftText, { color: daysLeft <= 7 ? '#EF4444' : colors.muted }]}>
+          <View style={[styles.daysLeftBadge, { backgroundColor: daysLeft <= 7 ? '#D4877A20' : colors.surfaceElevated }]}>
+            <Text style={[styles.daysLeftText, { color: daysLeft <= 7 ? '#D4877A' : colors.muted }]}>
               {daysLeft}天后永久删除
             </Text>
           </View>
@@ -149,19 +149,19 @@ export default function TrashScreen() {
         
         <View style={styles.itemActions}>
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: '#10B98120' }]}
+            style={[styles.actionButton, { backgroundColor: '#9BBF8A20' }]}
             onPress={() => handleRestore(item.id)}
           >
-            <Feather name="rotate-ccw" size={16} color="#10B981" />
-            <Text style={[styles.actionButtonText, { color: '#10B981' }]}>恢复</Text>
+            <Feather name="rotate-ccw" size={16} color="#9BBF8A" />
+            <Text style={[styles.actionButtonText, { color: '#9BBF8A' }]}>恢复</Text>
           </TouchableOpacity>
           
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: '#EF444420' }]}
+            style={[styles.actionButton, { backgroundColor: '#D4877A20' }]}
             onPress={() => handlePermanentDelete(item.id)}
           >
-            <Feather name="trash-2" size={16} color="#EF4444" />
-            <Text style={[styles.actionButtonText, { color: '#EF4444' }]}>永久删除</Text>
+            <Feather name="trash-2" size={16} color="#D4877A" />
+            <Text style={[styles.actionButtonText, { color: '#D4877A' }]}>永久删除</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -173,7 +173,7 @@ export default function TrashScreen() {
       {/* 背景 */}
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+          ? ['#2C2418', '#3D3224', '#2C2418'] 
           : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
         style={StyleSheet.absoluteFill}
       />
@@ -186,7 +186,7 @@ export default function TrashScreen() {
         <Text style={[styles.title, { color: colors.foreground }]}>回收站</Text>
         {trashItems.length > 0 && (
           <TouchableOpacity onPress={handleEmptyTrash} style={styles.emptyButton}>
-            <Feather name="trash" size={20} color="#EF4444" />
+            <Feather name="trash" size={20} color="#D4877A" />
           </TouchableOpacity>
         )}
       </View>

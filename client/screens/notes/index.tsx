@@ -206,7 +206,7 @@ export default function NotesScreen() {
       {/* 背景 */}
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+          ? ['#2C2418', '#3D3224', '#2C2418'] 
           : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
         style={StyleSheet.absoluteFill}
       />
@@ -322,7 +322,7 @@ export default function NotesScreen() {
                       styles.emotionOption,
                       {
                         backgroundColor: selectedEmotion === emotion.id 
-                          ? '#8B5CF6' 
+                          ? '#D4A574' 
                           : colors.surface,
                       },
                     ]}
@@ -355,7 +355,7 @@ export default function NotesScreen() {
                   <Feather 
                     name="plus-circle" 
                     size={24} 
-                    color={images.length >= 5 ? colors.muted : '#8B5CF6'} 
+                    color={images.length >= 5 ? colors.muted : '#D4A574'} 
                   />
                 </TouchableOpacity>
               </View>
@@ -385,11 +385,11 @@ export default function NotesScreen() {
                 {tags.map((tag, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    style={[styles.tag, { backgroundColor: '#8B5CF620' }]}
+                    style={[styles.tag, { backgroundColor: '#D4A57420' }]}
                     onPress={() => setTags(tags.filter((_, i) => i !== idx))}
                   >
                     <Text style={styles.tagText}>#{tag}</Text>
-                    <Feather name="x" size={12} color="#8B5CF6" />
+                    <Feather name="x" size={12} color="#D4A574" />
                   </TouchableOpacity>
                 ))}
                 <TextInput
@@ -409,7 +409,7 @@ export default function NotesScreen() {
                 style={styles.deleteButton}
                 onPress={handleDeleteNote}
               >
-                <Feather name="trash-2" size={18} color="#EF4444" />
+                <Feather name="trash-2" size={18} color="#D4877A" />
                 <Text style={styles.deleteButtonText}>删除笔记</Text>
               </TouchableOpacity>
             )}
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#8B5CF6',
+    backgroundColor: '#D4A574',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    color: '#8B5CF6',
+    color: '#D4A574',
   },
   emptyState: {
     alignItems: 'center',
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
   },
   modalSave: {
     fontSize: 16,
-    color: '#8B5CF6',
+    color: '#D4A574',
     fontWeight: '600',
   },
   modalContent: {
@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#D4877A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   deleteButtonText: {
-    color: '#EF4444',
+    color: '#D4877A',
     fontSize: 16,
   },
 });

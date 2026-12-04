@@ -19,10 +19,11 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           animation: 'slide_from_right',
+          animationDuration: 200,
           gestureEnabled: true,
           gestureDirection: 'horizontal',
           headerStyle: {
-            backgroundColor: '#1a1a3e',
+            backgroundColor: '#3D3224',
           },
           headerTintColor: '#fff',
           headerTitleStyle: {

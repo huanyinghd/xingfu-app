@@ -16,17 +16,17 @@ interface EmotionPickerProps {
 
 const EMOTIONS = [
   { emoji: '😊', label: '开心', color: '#FCD34D' },
-  { emoji: '😢', label: '难过', color: '#60A5FA' },
+  { emoji: '😢', label: '难过', color: '#8FB996' },
   { emoji: '😤', label: '生气', color: '#F87171' },
-  { emoji: '😴', label: '困倦', color: '#A78BFA' },
+  { emoji: '😴', label: '困倦', color: '#EAC7A2' },
   { emoji: '🤔', label: '思考', color: '#34D399' },
   { emoji: '😎', label: '得意', color: '#FB923C' },
   { emoji: '🥰', label: '幸福', color: '#F472B6' },
-  { emoji: '😰', label: '焦虑', color: '#38BDF8' },
-  { emoji: '😌', label: '平静', color: '#A3E635' },
+  { emoji: '😰', label: '焦虑', color: '#B7A68F' },
+  { emoji: '😌', label: '平静', color: '#8FB996' },
   { emoji: '🤩', label: '兴奋', color: '#FBBF24' },
-  { emoji: '😐', label: '一般', color: '#9CA3AF' },
-  { emoji: '😷', label: '不适', color: '#94A3B8' },
+  { emoji: '😐', label: '一般', color: '#A89B8C' },
+  { emoji: '😷', label: '不适', color: '#A89B8C' },
 ];
 
 export default function EmotionPicker({ 
@@ -107,11 +107,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#5D4E37',
   },
   closeText: {
     fontSize: 15,
-    color: '#8B5CF6',
+    color: '#D4A574',
     fontWeight: '600',
   },
   grid: {
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   emotionItem: {
     width: '22%',
     aspectRatio: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F5F0E8',
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    color: '#6B7280',
+    color: '#A89B8C',
     fontWeight: '500',
   },
 });

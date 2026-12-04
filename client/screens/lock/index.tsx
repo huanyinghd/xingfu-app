@@ -230,7 +230,7 @@ export default function LockScreen() {
               styles.dot,
               {
                 backgroundColor: pin.length > i 
-                  ? '#8B5CF6' 
+                  ? '#D4A574' 
                   : colors.surfaceElevated,
                 borderColor: colors.border,
               },
@@ -290,7 +290,7 @@ export default function LockScreen() {
       <View style={styles.container}>
         <LinearGradient
           colors={isDark 
-            ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+            ? ['#2C2418', '#3D3224', '#2C2418'] 
             : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
           style={StyleSheet.absoluteFill}
         />
@@ -305,14 +305,14 @@ export default function LockScreen() {
 
         <View style={styles.content}>
           <View style={styles.lockIcon}>
-            <Feather name="lock" size={48} color="#8B5CF6" />
+            <Feather name="lock" size={48} color="#D4A574" />
           </View>
           <Text style={[styles.lockStatus, { color: colors.muted }]}>
             隐私锁已关闭
           </Text>
 
           <TouchableOpacity
-            style={[styles.enableButton, { backgroundColor: '#8B5CF6' }]}
+            style={[styles.enableButton, { backgroundColor: '#D4A574' }]}
             onPress={() => {
               setIsSettingUp(true);
               setMode('setup');
@@ -332,7 +332,7 @@ export default function LockScreen() {
       <View style={styles.container}>
         <LinearGradient
           colors={isDark 
-            ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+            ? ['#2C2418', '#3D3224', '#2C2418'] 
             : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
           style={StyleSheet.absoluteFill}
         />
@@ -352,7 +352,7 @@ export default function LockScreen() {
 
         <View style={styles.content}>
           <View style={styles.lockIcon}>
-            <Feather name="lock" size={48} color="#8B5CF6" />
+            <Feather name="lock" size={48} color="#D4A574" />
           </View>
           
           <Text style={[styles.setupTitle, { color: colors.foreground }]}>
@@ -374,14 +374,14 @@ export default function LockScreen() {
               <Feather 
                 name={supportedTypes.includes('面容') ? 'user' : 'lock'} 
                 size={24} 
-                color={biometricEnabled ? '#8B5CF6' : colors.muted} 
+                color={biometricEnabled ? '#D4A574' : colors.muted} 
               />
               <Text style={[styles.biometricText, { color: colors.foreground }]}>
                 启用{supportedTypes[0]}解锁
               </Text>
               <View style={[
                 styles.biometricToggle,
-                { backgroundColor: biometricEnabled ? '#10B981' : colors.surfaceElevated }
+                { backgroundColor: biometricEnabled ? '#9BBF8A' : colors.surfaceElevated }
               ]}>
                 <Text style={{ color: '#FFF', fontSize: 12 }}>
                   {biometricEnabled ? '开' : '关'}
@@ -399,7 +399,7 @@ export default function LockScreen() {
     <View style={styles.container}>
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+          ? ['#2C2418', '#3D3224', '#2C2418'] 
           : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
         style={StyleSheet.absoluteFill}
       />
@@ -414,7 +414,7 @@ export default function LockScreen() {
 
       <View style={styles.content}>
         <View style={styles.lockIcon}>
-          <Feather name="lock" size={48} color="#8B5CF6" />
+          <Feather name="lock" size={48} color="#D4A574" />
         </View>
         
         <Text style={[styles.setupTitle, { color: colors.foreground }]}>
@@ -436,7 +436,7 @@ export default function LockScreen() {
             <Feather 
               name={supportedTypes.includes('面容') ? 'user' : 'lock'} 
               size={24} 
-              color="#8B5CF6" 
+              color="#D4A574" 
             />
             <Text style={[styles.biometricText, { color: colors.foreground }]}>
               使用{supportedTypes[0]}解锁

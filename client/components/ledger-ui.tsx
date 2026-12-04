@@ -71,7 +71,12 @@ export const AmountText: React.FC<{
   const sign =
     showSign ? (value > 0 ? '+' : value < 0 ? '-' : '') : '';
   return (
-    <Text style={[{ color, fontWeight: strong ? '800' : '600' }, style]}>
+    <Text
+      style={[
+        { color, fontWeight: strong ? '800' : '600', fontVariant: ['tabular-nums'] },
+        style,
+      ]}
+    >
       {sign}¥{formatMoney(Math.abs(value))}
     </Text>
   );

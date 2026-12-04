@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   ImageBackground,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +16,7 @@ import { useEyeCare } from '@/contexts/EyeCareContext';
 import { getStreakData, getBadgeLevel } from '@/utils/streak';
 import { getRandomReward } from '@/utils/rewards';
 import { stats } from '@/utils/storage';
+import { PressableScale, SectionTitle } from '@/components/ui';
 
 // 木纹背景（固定日间浅色）
 const woodLight = require('@/assets/wood-light.jpeg');
@@ -29,17 +29,13 @@ const FeatureCard: React.FC<{
   accent: string;
   onPress: () => void;
 }> = ({ icon, label, value, accent, onPress }) => (
-  <TouchableOpacity
-    style={styles.featureCard}
-    activeOpacity={0.75}
-    onPress={onPress}
-  >
+  <PressableScale style={styles.featureCard} onPress={onPress}>
     <View style={[styles.featureIcon, { backgroundColor: accent + '1A' }]}>
       <Feather name={icon as any} size={24} color={accent} />
     </View>
     <Text style={styles.featureValue}>{value}</Text>
     <Text style={styles.featureLabel}>{label}</Text>
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 export default function HomeScreen() {
@@ -101,12 +97,11 @@ export default function HomeScreen() {
                 </Text>
               </View>
               <View style={styles.headerRight}>
-                <TouchableOpacity
+                <PressableScale
                   style={[
                     styles.eyeCareButton,
                     isEyeCare && styles.eyeCareButtonActive,
                   ]}
-                  activeOpacity={0.8}
                   onPress={toggle}
                 >
                   <Feather
@@ -114,7 +109,7 @@ export default function HomeScreen() {
                     size={20}
                     color={isEyeCare ? '#8A5A10' : '#A58A5E'}
                   />
-                </TouchableOpacity>
+                </PressableScale>
                 {streak >= 3 && (
                   <View style={styles.badge}>
                     <Text style={styles.badgeEmoji}>{badge.emoji}</Text>
@@ -132,7 +127,7 @@ export default function HomeScreen() {
 
             {/* 上方：笔记 / 待办 / 日程 */}
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: foreground }]}>今日安排</Text>
+              <SectionTitle title="今日安排" />
               <View style={styles.featureRow}>
                 <FeatureCard
                   icon="edit-3"
@@ -160,10 +155,9 @@ export default function HomeScreen() {
 
             {/* 生活账本：记账入口 */}
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: foreground }]}>生活账本</Text>
-              <TouchableOpacity
+              <SectionTitle title="生活账本" />
+              <PressableScale
                 style={styles.inspirationCard}
-                activeOpacity={0.85}
                 onPress={() => router.push('/ledger')}
               >
                 <View style={[styles.inspirationIcon, { backgroundColor: '#F0B46226' }]}>
@@ -176,16 +170,15 @@ export default function HomeScreen() {
                   </Text>
                 </View>
                 <Feather name="arrow-right" size={22} color="#B98A45" />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
 
             {/* 我的灵感世界 + 右侧背包 */}
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: foreground }]}>灵感世界</Text>
+              <SectionTitle title="灵感世界" />
               <View style={styles.worldRow}>
-                <TouchableOpacity
+                <PressableScale
                   style={styles.worldCard}
-                  activeOpacity={0.8}
                   onPress={() => router.push('/world')}
                 >
                   <View style={[styles.worldIconContainer, { backgroundColor: '#8FB9961A' }]}>
@@ -196,25 +189,23 @@ export default function HomeScreen() {
                     <Text style={[styles.worldSubtitle, { color: muted }]}>探索你创造的灵感天地</Text>
                   </View>
                   <Feather name="chevron-right" size={20} color={muted} />
-                </TouchableOpacity>
+                </PressableScale>
 
-                <TouchableOpacity
+                <PressableScale
                   style={styles.sideBag}
-                  activeOpacity={0.75}
                   onPress={() => router.push('/inventory')}
                 >
                   <Text style={styles.sideBagIcon}>🎒</Text>
                   <Text style={[styles.sideBagCount, { color: foreground }]}>{inventoryCount}</Text>
-                </TouchableOpacity>
+                </PressableScale>
               </View>
             </View>
 
             {/* 下方：捕捉灵感 */}
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: foreground }]}>捕捉灵感</Text>
-              <TouchableOpacity
+              <SectionTitle title="捕捉灵感" />
+              <PressableScale
                 style={styles.inspirationCard}
-                activeOpacity={0.85}
                 onPress={() => router.push('/ideas')}
               >
                 <View style={[styles.inspirationIcon, { backgroundColor: '#D9A05B1F' }]}>
@@ -227,23 +218,23 @@ export default function HomeScreen() {
                   </Text>
                 </View>
                 <Feather name="arrow-right" size={22} color="#B98A45" />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
 
             {/* 底部工具栏：回收站 / 隐私锁 */}
             <View style={styles.bottomToolbar}>
-              <TouchableOpacity style={styles.circleToolItem} onPress={() => router.push('/trash')}>
+              <PressableScale style={styles.circleToolItem} onPress={() => router.push('/trash')}>
                 <View style={styles.circleToolIcon}>
                   <Feather name="trash-2" size={22} color="#A89B8C" />
                 </View>
                 <Text style={[styles.circleToolLabel, { color: muted }]}>回收站</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.circleToolItem} onPress={() => router.push('/lock')}>
+              </PressableScale>
+              <PressableScale style={styles.circleToolItem} onPress={() => router.push('/lock')}>
                 <View style={styles.circleToolIcon}>
                   <Feather name="lock" size={22} color="#8FB996" />
                 </View>
                 <Text style={[styles.circleToolLabel, { color: muted }]}>隐私锁</Text>
-              </TouchableOpacity>
+              </PressableScale>
             </View>
           </ScrollView>
         </View>

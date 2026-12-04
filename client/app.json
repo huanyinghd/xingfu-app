@@ -4,13 +4,13 @@
     "slug": "xingfu",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "xingfu",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0D1026"
+      "backgroundColor": "#FAF5EF"
     },
     "ios": {
       "supportsTablet": true,
@@ -19,8 +19,8 @@
     "android": {
       "package": "com.yourname.xingfu",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0D1026"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FAF5EF"
       },
       "permissions": [
         "android.permission.CAMERA",

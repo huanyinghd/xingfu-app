@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Modal,
-  TouchableOpacity,
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
@@ -16,6 +15,7 @@ import { Feather } from '@expo/vector-icons';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import dayjs from 'dayjs';
 import { EyeCareOverlay } from '@/contexts/EyeCareContext';
+import { PressableScale } from '@/components/ui';
 import {
   LedgerRecord,
   LedgerRecordType,
@@ -49,9 +49,8 @@ const CategoryTile: React.FC<{
   selected: boolean;
   onPress: () => void;
 }> = ({ category, selected, onPress }) => (
-  <TouchableOpacity
+  <PressableScale
     style={[styles.categoryTile, selected && { borderColor: category.color, backgroundColor: category.color + '14' }]}
-    activeOpacity={0.7}
     onPress={onPress}
   >
     <View style={[styles.categoryTileIcon, { backgroundColor: category.color + '22' }]}>
@@ -60,7 +59,7 @@ const CategoryTile: React.FC<{
     <Text style={[styles.categoryTileName, selected && { color: category.color, fontWeight: '700' }]} numberOfLines={1}>
       {category.name}
     </Text>
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 const RecordModal: React.FC<RecordModalProps> = ({
@@ -140,18 +139,17 @@ const RecordModal: React.FC<RecordModalProps> = ({
           style={styles.modalRoot}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <TouchableOpacity
+          <PressableScale
             style={styles.backdrop}
-            activeOpacity={1}
             onPress={onClose}
           />
           <View style={styles.panel}>
             {/* 头部 */}
             <View style={styles.panelHeader}>
               <Text style={styles.panelTitle}>{editing ? '编辑账单' : '记一笔'}</Text>
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={10}>
+              <PressableScale onPress={onClose} style={styles.closeBtn} hitSlop={10}>
                 <Feather name="x" size={20} color={TEXT_MUTED} />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
 
             <ScrollView
@@ -161,22 +159,20 @@ const RecordModal: React.FC<RecordModalProps> = ({
             >
               {/* 收支切换 */}
               <View style={styles.typeTabs}>
-                <TouchableOpacity
+                <PressableScale
                   style={[styles.typeTab, type === 'expense' && { backgroundColor: EXPENSE_COLOR + '16', borderColor: EXPENSE_COLOR }]}
                   onPress={() => { setType('expense'); setActiveGroupId('food'); setCategoryId(''); }}
-                  activeOpacity={0.8}
                 >
                   <Feather name="arrow-up-circle" size={16} color={type === 'expense' ? EXPENSE_COLOR : TEXT_MUTED} />
                   <Text style={[styles.typeTabText, type === 'expense' && { color: EXPENSE_COLOR, fontWeight: '700' }]}>支出</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </PressableScale>
+                <PressableScale
                   style={[styles.typeTab, type === 'income' && { backgroundColor: INCOME_COLOR + '16', borderColor: INCOME_COLOR }]}
                   onPress={() => { setType('income'); setActiveGroupId('income'); setCategoryId(''); }}
-                  activeOpacity={0.8}
                 >
                   <Feather name="arrow-down-circle" size={16} color={type === 'income' ? INCOME_COLOR : TEXT_MUTED} />
                   <Text style={[styles.typeTabText, type === 'income' && { color: INCOME_COLOR, fontWeight: '700' }]}>收入</Text>
-                </TouchableOpacity>
+                </PressableScale>
               </View>
 
               {/* 金额 */}
@@ -200,15 +196,14 @@ const RecordModal: React.FC<RecordModalProps> = ({
                   <Text style={styles.label}>最近使用</Text>
                   <View style={styles.recentRow}>
                     {recentOfType.map(c => (
-                      <TouchableOpacity
+                      <PressableScale
                         key={c.id}
                         style={[styles.recentChip, categoryId === c.id && { borderColor: c.color, backgroundColor: c.color + '14' }]}
                         onPress={() => setCategoryId(c.id)}
-                        activeOpacity={0.8}
                       >
                         <Feather name={c.icon as any} size={15} color={c.color} />
                         <Text style={[styles.recentChipText, categoryId === c.id && { color: c.color }]}>{c.name}</Text>
-                      </TouchableOpacity>
+                      </PressableScale>
                     ))}
                   </View>
                 </View>
@@ -218,7 +213,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
               <Text style={styles.label}>分类</Text>
               <View style={styles.groupTabs}>
                 {groups.map(g => (
-                  <TouchableOpacity
+                  <PressableScale
                     key={g.group.id}
                     style={[styles.groupTab, activeGroupId === g.group.id && { backgroundColor: g.group.color + '1F', borderColor: g.group.color }]}
                     onPress={() => {
@@ -227,13 +222,12 @@ const RecordModal: React.FC<RecordModalProps> = ({
                         setCategoryId(g.items[0].id);
                       }
                     }}
-                    activeOpacity={0.8}
                   >
                     <Feather name={g.group.icon as any} size={15} color={activeGroupId === g.group.id ? g.group.color : TEXT_MUTED} />
                     <Text style={[styles.groupTabText, activeGroupId === g.group.id && { color: g.group.color, fontWeight: '700' }]}>
                       {g.group.name}
                     </Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 ))}
               </View>
 
@@ -267,55 +261,52 @@ const RecordModal: React.FC<RecordModalProps> = ({
                   { key: 'yesterday', label: '昨天', value: dayjs().subtract(1, 'day').format('YYYY-MM-DD') },
                   { key: 'before', label: '前天', value: dayjs().subtract(2, 'day').format('YYYY-MM-DD') },
                 ].map(q => (
-                  <TouchableOpacity
+                  <PressableScale
                     key={q.key}
                     style={[styles.dateChip, date === q.value && { borderColor: '#A9825B', backgroundColor: '#A9825B14' }]}
                     onPress={() => setDate(q.value)}
-                    activeOpacity={0.8}
                   >
                     <Text style={[styles.dateChipText, date === q.value && { color: '#A9825B', fontWeight: '700' }]}>{q.label}</Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 ))}
               </View>
-              <TouchableOpacity style={styles.dateBtn} onPress={() => {
+              <PressableScale style={styles.dateBtn} onPress={() => {
                 if (Platform.OS === 'web') {
                   setDateInputText(date);
                   setDateInputVisible(true);
                 } else {
                   setDatePickerVisible(true);
                 }
-              }} activeOpacity={0.8}>
+              }}>
                 <Feather name="calendar" size={18} color="#A9825B" />
                 <Text style={styles.dateText}>
                   {dayjs(date).isSame(dayjs(), 'day') ? '今天 · ' : ''}{dayjs(date).format('YYYY年M月D日')}
                 </Text>
                 <Feather name="chevron-right" size={18} color={TEXT_MUTED} />
-              </TouchableOpacity>
+              </PressableScale>
 
               {/* 操作按钮 */}
               <View style={styles.actionRow}>
                 {editing && onDelete ? (
-                  <TouchableOpacity style={[styles.actionBtn, styles.deleteBtn]} onPress={onDelete} activeOpacity={0.8}>
+                  <PressableScale style={[styles.actionBtn, styles.deleteBtn]} onPress={onDelete}>
                     <Feather name="trash-2" size={18} color="#C96F4E" />
                     <Text style={styles.deleteText}>删除</Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 ) : null}
-                <TouchableOpacity
+                <PressableScale
                   style={[styles.actionBtn, styles.cancelBtn]}
                   onPress={onClose}
-                  activeOpacity={0.8}
                 >
                   <Text style={styles.cancelText}>取消</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </PressableScale>
+                <PressableScale
                   style={[styles.actionBtn, styles.saveBtn,
                     { opacity: amountStr !== '' && categoryId ? 1 : 0.5 }]}
                   onPress={handleSave}
                   disabled={saving || amountStr === '' || !categoryId}
-                  activeOpacity={0.85}
                 >
                   <Text style={styles.saveText}>{saving ? '保存中…' : '保存'}</Text>
-                </TouchableOpacity>
+                </PressableScale>
               </View>
             </ScrollView>
           </View>
@@ -345,9 +336,8 @@ const RecordModal: React.FC<RecordModalProps> = ({
             animationType="fade"
             onRequestClose={() => setDateInputVisible(false)}
           >
-            <TouchableOpacity
+            <PressableScale
               style={styles.inputModalBackdrop}
-              activeOpacity={1}
               onPress={() => setDateInputVisible(false)}
             />
             <View style={styles.inputModalCard}>
@@ -362,10 +352,10 @@ const RecordModal: React.FC<RecordModalProps> = ({
                 autoFocus
               />
               <View style={styles.inputModalActions}>
-                <TouchableOpacity style={[styles.inputModalBtn, { backgroundColor: '#F3EDE3' }]} onPress={() => setDateInputVisible(false)} activeOpacity={0.8}>
+                <PressableScale style={[styles.inputModalBtn, { backgroundColor: '#F3EDE3' }]} onPress={() => setDateInputVisible(false)}>
                   <Text style={{ color: TEXT_MUTED, fontSize: 15 }}>取消</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </PressableScale>
+                <PressableScale
                   style={[styles.inputModalBtn, { backgroundColor: '#D4A574' }]}
                   onPress={() => {
                     const d = dayjs(dateInputText);
@@ -377,10 +367,9 @@ const RecordModal: React.FC<RecordModalProps> = ({
                     }
                     setDateInputVisible(false);
                   }}
-                  activeOpacity={0.8}
                 >
                   <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>确定</Text>
-                </TouchableOpacity>
+                </PressableScale>
               </View>
             </View>
           </Modal>

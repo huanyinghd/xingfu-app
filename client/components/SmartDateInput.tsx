@@ -154,7 +154,7 @@ export const SmartDateInput = ({
         <FontAwesome6 
           name={iconName} 
           size={iconSize} 
-          color={iconColor || (value ? '#4B5563' : '#9CA3AF')} 
+          color={iconColor || (value ? '#4B5563' : '#A89B8C')} 
           style={styles.icon}
         />
       </TouchableOpacity>
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   inputBoxError: {
-    borderColor: '#EF4444', // Red 500
+    borderColor: '#D4877A', // Red 500
     backgroundColor: '#FEF2F2', // Red 50
   },
   text: {
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   placeholder: {
-    color: '#9CA3AF', // Gray 400 - 标准占位符颜色
+    color: '#A89B8C', // Gray 400 - 标准占位符颜色
   },
   icon: {
     marginLeft: 12,
@@ -233,6 +233,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginLeft: 2,
     fontSize: 12,
-    color: '#EF4444',
+    color: '#D4877A',
   }
 });

@@ -105,7 +105,7 @@ export default function PrivacyScreen() {
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#1F2937" />
+          <Feather name="arrow-left" size={24} color="#5D4E37" />
         </TouchableOpacity>
         <Text style={styles.title}>隐私政策</Text>
         <View style={{ width: 40 }} />
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#5D4E37',
   },
   scrollView: {
     flex: 1,
@@ -151,14 +151,14 @@ const styles = StyleSheet.create({
   h1: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1F2937',
+    color: '#5D4E37',
     marginTop: 24,
     marginBottom: 16,
   },
   h2: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#1F2937',
+    color: '#5D4E37',
     marginTop: 20,
     marginBottom: 12,
   },
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   boldText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: '#5D4E37',
   },
   normalText: {
     fontSize: 15,

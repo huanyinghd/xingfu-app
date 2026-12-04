@@ -85,8 +85,8 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
           style={[
             styles.checkbox,
             {
-              backgroundColor: todo.completed ? '#10B981' : 'transparent',
-              borderColor: todo.completed ? '#10B981' : getPriorityColor(),
+              backgroundColor: todo.completed ? '#9BBF8A' : 'transparent',
+              borderColor: todo.completed ? '#9BBF8A' : getPriorityColor(),
             },
           ]}
           onPress={onToggle}
@@ -239,7 +239,7 @@ export default function TodoScreen() {
       {/* 背景 */}
       <LinearGradient
         colors={isDark 
-          ? ['#0D1026', '#1E1B4B', '#0D1026'] 
+          ? ['#2C2418', '#3D3224', '#2C2418'] 
           : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
         style={StyleSheet.absoluteFill}
       />
@@ -264,7 +264,7 @@ export default function TodoScreen() {
       {/* 统计卡片 */}
       <View style={styles.statsCard}>
         <View style={[styles.statItem, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.statNumber, { color: '#10B981' }]}>{completedCount}</Text>
+          <Text style={[styles.statNumber, { color: '#9BBF8A' }]}>{completedCount}</Text>
           <Text style={[styles.statLabel, { color: colors.muted }]}>已完成</Text>
         </View>
         <View style={[styles.statItem, { backgroundColor: colors.surface }]}>
@@ -272,7 +272,7 @@ export default function TodoScreen() {
           <Text style={[styles.statLabel, { color: colors.muted }]}>进行中</Text>
         </View>
         <View style={[styles.statItem, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.statNumber, { color: '#8B5CF6' }]}>{totalCount}</Text>
+          <Text style={[styles.statNumber, { color: '#D4A574' }]}>{totalCount}</Text>
           <Text style={[styles.statLabel, { color: colors.muted }]}>总计</Text>
         </View>
       </View>
@@ -350,7 +350,7 @@ export default function TodoScreen() {
                         styles.priorityOption,
                         {
                           backgroundColor: priority === p 
-                            ? p === 'high' ? '#EF4444' : p === 'medium' ? '#F59E0B' : '#10B981'
+                            ? p === 'high' ? '#D4877A' : p === 'medium' ? '#D9A05B' : '#9BBF8A'
                             : colors.surfaceElevated,
                         },
                       ]}
@@ -368,7 +368,7 @@ export default function TodoScreen() {
               </View>
 
               <TouchableOpacity
-                style={[styles.saveButton, { backgroundColor: '#10B981' }]}
+                style={[styles.saveButton, { backgroundColor: '#9BBF8A' }]}
                 onPress={handleSaveTodo}
               >
                 <Feather name="check" size={18} color="#FFF" />
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#10B981',
+    backgroundColor: '#9BBF8A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#10B981',
+    shadowColor: '#9BBF8A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
