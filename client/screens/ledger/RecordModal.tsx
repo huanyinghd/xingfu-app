@@ -5,12 +5,12 @@ import {
   StyleSheet,
   Modal,
   TextInput,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { Feather } from '@expo/vector-icons';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import dayjs from 'dayjs';
@@ -137,7 +137,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <KeyboardAvoidingView
           style={styles.modalRoot}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <PressableScale
             style={styles.backdrop}
@@ -152,10 +152,12 @@ const RecordModal: React.FC<RecordModalProps> = ({
               </PressableScale>
             </View>
 
-            <ScrollView
+            <KeyboardAwareScrollView
               contentContainerStyle={{ paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
+              enableOnAndroid
+              extraScrollHeight={20}
             >
               {/* 收支切换 */}
               <View style={styles.typeTabs}>
@@ -308,7 +310,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
                   <Text style={styles.saveText}>{saving ? '保存中…' : '保存'}</Text>
                 </PressableScale>
               </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
 
           {/* 日期选择器 */}

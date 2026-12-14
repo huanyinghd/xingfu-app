@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -99,6 +99,9 @@ export default function NotesScreen() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  // 键盘避让：记录当前聚焦的输入框，供多行正文自动滚动跟随光标
+  const [focusedField, setFocusedField] = useState<'title' | 'content' | 'tag' | null>(null);
+  const editorScrollRef = useRef<any>(null);
 
   const loadNotes = useCallback(async () => {
     const data = await notes.getAll();
@@ -294,6 +297,7 @@ export default function NotesScreen() {
           </View>
 
           <KeyboardAwareScrollView
+            ref={editorScrollRef}
             style={styles.modalContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -309,6 +313,8 @@ export default function NotesScreen() {
               placeholderTextColor={colors.muted}
               value={title}
               onChangeText={setTitle}
+              onFocus={() => setFocusedField('title')}
+              onBlur={() => setFocusedField(null)}
             />
 
             {/* 心情选择 */}
@@ -345,6 +351,16 @@ export default function NotesScreen() {
               value={content}
               onChangeText={setContent}
               textAlignVertical="top"
+              onFocus={() => setFocusedField('content')}
+              onBlur={() => setFocusedField(null)}
+              onContentSizeChange={() => {
+                // 多行正文增高时自动滚动，保证光标始终在键盘上方可见
+                if (focusedField === 'content') {
+                  requestAnimationFrame(() => {
+                    editorScrollRef.current?.scrollToEnd({ animated: true });
+                  });
+                }
+              }}
             />
 
             {/* 图片 */}
@@ -399,6 +415,8 @@ export default function NotesScreen() {
                   value={tagInput}
                   onChangeText={setTagInput}
                   onSubmitEditing={handleAddTag}
+                  onFocus={() => setFocusedField('tag')}
+                  onBlur={() => setFocusedField(null)}
                 />
               </View>
             </View>

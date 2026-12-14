@@ -154,6 +154,14 @@ export default function RootLayout() {
             headerTintColor: '#4A3826',
           }}
         />
+        <Stack.Screen
+          name="world"
+          options={{
+            title: "我的世界",
+            headerStyle: { backgroundColor: '#3D3224' },
+            headerTintColor: '#fff',
+          }}
+        />
       </Stack>
       <Toast />
       </EyeCareProvider>

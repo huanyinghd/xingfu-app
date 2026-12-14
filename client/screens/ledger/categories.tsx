@@ -173,7 +173,7 @@ export default function LedgerCategoriesScreen() {
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView
           style={styles.modalWrap}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.modalDim} onStartShouldSetResponder={() => true} />
           <View style={styles.modalSheet}>

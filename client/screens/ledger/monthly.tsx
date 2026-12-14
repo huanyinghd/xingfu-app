@@ -271,7 +271,7 @@ export default function LedgerMonthlyScreen() {
 
       {/* 预算编辑弹窗 */}
       <Modal visible={budgetModalVisible} transparent animationType="fade" onRequestClose={() => setBudgetModalVisible(false)}>
-        <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.modalRoot} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setBudgetModalVisible(false)} />
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>设置月度预算</Text>
