@@ -16,19 +16,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import Toast from 'react-native-toast-message';
 import { useTheme } from '@/hooks/useXingfu';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useEyeCare, EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { notes, Note } from '@/utils/storage';
 import { EMOTIONS, MATERIALS } from '@/utils/theme';
 import { triggerDrop } from '@/utils/inventory';
+import {
+  exportNote,
+  pickNoteFiles,
+  importNoteFiles,
+  type ExportFormat,
+  type PickedNoteFile,
+} from '@/utils/noteExport';
 
 interface NoteCardProps {
   note: Note;
   onPress: () => void;
+  onExport: (note: Note) => void;
 }
 
-const NoteCard: React.FC<NoteCardProps> = ({ note, onPress }) => {
+const NoteCard: React.FC<NoteCardProps> = ({ note, onPress, onExport }) => {
   const { colors } = useTheme();
   const [emotion] = EMOTIONS.filter(e => e.id === note.emotion);
 
@@ -39,12 +48,21 @@ const NoteCard: React.FC<NoteCardProps> = ({ note, onPress }) => {
       activeOpacity={0.8}
     >
       <View style={styles.noteCardHeader}>
-        {emotion && (
-          <Text style={styles.noteCardEmotion}>{emotion.emoji}</Text>
-        )}
-        <Text style={[styles.noteCardDate, { color: colors.muted }]}>
-          {note.updatedAt ? new Date(note.updatedAt).toLocaleDateString() : ''}
-        </Text>
+        <View style={styles.noteCardHeaderLeft}>
+          {emotion && (
+            <Text style={styles.noteCardEmotion}>{emotion.emoji}</Text>
+          )}
+          <Text style={[styles.noteCardDate, { color: colors.muted }]}>
+            {note.updatedAt ? new Date(note.updatedAt).toLocaleDateString() : ''}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.cardExportBtn}
+          onPress={() => onExport(note)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Feather name="share-2" size={15} color="#D4A574" />
+        </TouchableOpacity>
       </View>
       <Text style={[styles.noteCardTitle, { color: colors.foreground }]} numberOfLines={1}>
         {note.title || '无标题'}
@@ -102,6 +120,12 @@ export default function NotesScreen() {
   // 键盘避让：记录当前聚焦的输入框，供多行正文自动滚动跟随光标
   const [focusedField, setFocusedField] = useState<'title' | 'content' | 'tag' | null>(null);
   const editorScrollRef = useRef<any>(null);
+  // 导出 / 导入
+  const [exportTarget, setExportTarget] = useState<Note | null>(null);
+  const [importFiles, setImportFiles] = useState<PickedNoteFile[]>([]);
+  const [overwriteFile, setOverwriteFile] = useState<PickedNoteFile | null>(null);
+  const [overwriteVisible, setOverwriteVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const loadNotes = useCallback(async () => {
     const data = await notes.getAll();
@@ -185,6 +209,94 @@ export default function NotesScreen() {
     }
   };
 
+  const handleExportFormat = async (format: ExportFormat) => {
+    if (!exportTarget || busy) return;
+    setBusy(true);
+    try {
+      await exportNote(exportTarget, format);
+      Toast.show({
+        type: 'success',
+        text1: `已导出《${exportTarget.title}》`,
+        text2: format === 'txt' ? 'TXT 文件已生成，请选择保存位置' : 'Word 文档已生成，请选择保存位置',
+        position: 'top',
+      });
+    } catch (e: any) {
+      Toast.show({
+        type: 'error',
+        text1: '导出失败',
+        text2: e?.message || '请重试',
+        position: 'top',
+      });
+    } finally {
+      setBusy(false);
+      setExportTarget(null);
+    }
+  };
+
+  const handlePickImport = async () => {
+    if (busy) return;
+    try {
+      const files = await pickNoteFiles();
+      setImportFiles(files);
+    } catch (e: any) {
+      Toast.show({ type: 'error', text1: '选择文件失败', text2: e?.message || '请重试', position: 'top' });
+    }
+  };
+
+  const handleImportMode = async (mode: 'create' | 'overwrite') => {
+    if (busy || importFiles.length === 0) return;
+    if (mode === 'create') {
+      setBusy(true);
+      try {
+        const r = await importNoteFiles(importFiles, 'create');
+        Toast.show({
+          type: 'success',
+          text1: `已导入 ${r.success} 篇`,
+          text2: r.failed > 0 ? `${r.failed} 篇导入失败` : '内容与源文件一致',
+          position: 'top',
+        });
+        setImportFiles([]);
+        loadNotes();
+      } catch (e: any) {
+        Toast.show({ type: 'error', text1: '导入失败', text2: e?.message || '请重试', position: 'top' });
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      if (importFiles.length > 1) {
+        Toast.show({ type: 'info', text1: '覆盖更新一次处理一篇', text2: '请只选择一个文件后重试', position: 'top' });
+        setImportFiles([]);
+        return;
+      }
+      // 已按需求由用户手动选择目标笔记，保留文件供选择目标后导入
+      setOverwriteFile(importFiles[0]);
+      setImportFiles([]);
+      setOverwriteVisible(true);
+    }
+  };
+
+  const handleOverwriteTarget = async (target: Note) => {
+    const file = overwriteFile;
+    if (!file || busy) return;
+    setBusy(true);
+    try {
+      const r = await importNoteFiles([file], 'overwrite', target);
+      Toast.show({
+        type: 'success',
+        text1: '已覆盖更新',
+        text2: r.success > 0 ? `《${target.title}》内容已更新` : '更新失败',
+        position: 'top',
+      });
+      setOverwriteFile(null);
+      setOverwriteVisible(false);
+      loadNotes();
+    } catch (e: any) {
+      Toast.show({ type: 'error', text1: '导入失败', text2: e?.message || '请重试', position: 'top' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openNote = (note: Note) => {
     setEditingNote(note);
     setTitle(note.title);
@@ -220,15 +332,24 @@ export default function NotesScreen() {
           <Feather name="arrow-left" size={24} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>笔记</Text>
-        <TouchableOpacity
-          onPress={() => {
-            resetForm();
-            setModalVisible(true);
-          }}
-          style={styles.addButton}
-        >
-          <Feather name="plus" size={24} color="#FFF" />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={handlePickImport}
+            style={styles.importButton}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather name="upload" size={22} color="#D4A574" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              resetForm();
+              setModalVisible(true);
+            }}
+            style={styles.addButton}
+          >
+            <Feather name="plus" size={24} color="#FFF" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* 搜索栏 */}
@@ -255,7 +376,7 @@ export default function NotesScreen() {
         data={filteredNotes}
         keyExtractor={item => item.id}
         renderItem={({ item }) => (
-          <NoteCard note={item} onPress={() => openNote(item)} />
+          <NoteCard note={item} onPress={() => openNote(item)} onExport={setExportTarget} />
         )}
         contentContainerStyle={styles.notesList}
         showsVerticalScrollIndicator={false}
@@ -421,21 +542,155 @@ export default function NotesScreen() {
               </View>
             </View>
 
-            {/* 删除按钮 */}
+            {/* 导出 / 删除按钮 */}
             {editingNote && (
-              <TouchableOpacity
-                style={styles.deleteButton}
-                onPress={handleDeleteNote}
-              >
-                <Feather name="trash-2" size={18} color="#D4877A" />
-                <Text style={styles.deleteButtonText}>删除笔记</Text>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  style={styles.exportInEditor}
+                  onPress={() => setExportTarget(editingNote)}
+                >
+                  <Feather name="share-2" size={18} color="#D4A574" />
+                  <Text style={styles.exportInEditorText}>导出本篇笔记</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  onPress={handleDeleteNote}
+                >
+                  <Feather name="trash-2" size={18} color="#D4877A" />
+                  <Text style={styles.deleteButtonText}>删除笔记</Text>
+                </TouchableOpacity>
+              </>
             )}
 
             <View style={{ height: 24 }} />
           </KeyboardAwareScrollView>
         </View>
         <EyeCareOverlay />
+      </Modal>
+
+      {/* 导出格式选择 */}
+      <Modal
+        visible={!!exportTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExportTarget(null)}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={[styles.sheetCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.sheetTitle, { color: colors.foreground }]}>
+              导出「{exportTarget?.title || ''}」
+            </Text>
+            <TouchableOpacity
+              style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
+              onPress={() => handleExportFormat('txt')}
+            >
+              <Feather name="file-text" size={22} color="#D4A574" />
+              <View style={styles.sheetOptionTextWrap}>
+                <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>导出为 TXT</Text>
+                <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>纯文本，包含标题与正文</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
+              onPress={() => handleExportFormat('docx')}
+            >
+              <Feather name="file" size={22} color="#D4A574" />
+              <View style={styles.sheetOptionTextWrap}>
+                <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>导出为 Word (.docx)</Text>
+                <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>标题使用标题样式，适合电脑编辑</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.sheetCancelBtn} onPress={() => setExportTarget(null)}>
+              <Text style={styles.sheetCancel}>取消</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 导入方式选择 */}
+      <Modal
+        visible={importFiles.length > 0}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setImportFiles([])}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={[styles.sheetCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.sheetTitle, { color: colors.foreground }]}>
+              导入 {importFiles.length} 个文件
+            </Text>
+            <TouchableOpacity
+              style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
+              onPress={() => handleImportMode('create')}
+            >
+              <Feather name="plus-circle" size={22} color="#D4A574" />
+              <View style={styles.sheetOptionTextWrap}>
+                <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>新建笔记</Text>
+                <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>标题取文档标题或文件名，正文完整保留</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
+              onPress={() => handleImportMode('overwrite')}
+            >
+              <Feather name="repeat" size={22} color="#D4A574" />
+              <View style={styles.sheetOptionTextWrap}>
+                <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>覆盖已有笔记</Text>
+                <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>更新已有笔记内容（电脑改好导回）</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.sheetCancelBtn} onPress={() => setImportFiles([])}>
+              <Text style={styles.sheetCancel}>取消</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 覆盖目标选择 */}
+      <Modal
+        visible={overwriteVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          setOverwriteFile(null);
+          setOverwriteVisible(false);
+        }}
+      >
+        <View style={styles.sheetBackdrop}>
+          <View style={[styles.sheetCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.sheetTitle, { color: colors.foreground }]}>选择要覆盖的笔记</Text>
+            <ScrollView style={styles.overwriteList} showsVerticalScrollIndicator={false}>
+              {notesList.length === 0 && (
+                <Text style={[styles.sheetOptionDesc, { color: colors.muted, textAlign: 'center' }]}>
+                  还没有可覆盖的笔记
+                </Text>
+              )}
+              {notesList.map((n) => (
+                <TouchableOpacity
+                  key={n.id}
+                  style={[styles.overwriteItem, { backgroundColor: colors.surfaceElevated }]}
+                  onPress={() => handleOverwriteTarget(n)}
+                >
+                  <Text style={[styles.overwriteTitle, { color: colors.foreground }]} numberOfLines={1}>
+                    {n.title}
+                  </Text>
+                  <Text style={[styles.overwriteMeta, { color: colors.muted }]}>
+                    {n.wordCount} 字 · {new Date(n.updatedAt).toLocaleDateString()}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <TouchableOpacity
+              style={styles.sheetCancelBtn}
+              onPress={() => {
+                setOverwriteFile(null);
+                setOverwriteVisible(false);
+              }}
+            >
+              <Text style={styles.sheetCancel}>取消</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
     </View>
   );
@@ -705,5 +960,107 @@ const styles = StyleSheet.create({
   deleteButtonText: {
     color: '#D4877A',
     fontSize: 16,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  importButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#D4A574',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  noteCardHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cardExportBtn: {
+    padding: 4,
+  },
+  exportInEditor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    marginTop: 28,
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#D4A57455',
+  },
+  exportInEditorText: {
+    color: '#D4A574',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  sheetCard: {
+    width: '100%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 36,
+  },
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  sheetOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    gap: 14,
+  },
+  sheetOptionTextWrap: {
+    flex: 1,
+  },
+  sheetOptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  sheetOptionDesc: {
+    fontSize: 13,
+  },
+  sheetCancelBtn: {
+    alignItems: 'center',
+    paddingVertical: 14,
+    marginTop: 4,
+  },
+  sheetCancel: {
+    fontSize: 15,
+    color: '#BCAAA4',
+  },
+  overwriteList: {
+    maxHeight: 320,
+    marginBottom: 4,
+  },
+  overwriteItem: {
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+  },
+  overwriteTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  overwriteMeta: {
+    fontSize: 12,
   },
 });
