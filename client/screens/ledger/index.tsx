@@ -29,6 +29,7 @@ import { LedgerCategory, mergeCategories, getCategoryById } from '@/utils/ledger
 import { formatMoney, sumPeriod, PeriodSummary } from '@/utils/ledgerStats';
 import {
   exportLedgerRecords,
+  exportLedgerTemplate,
   pickLedgerFile,
   parseLedgerFile,
   importLedgerRecords,
@@ -220,6 +221,30 @@ export default function LedgerHomeScreen() {
       Toast.show({
         type: 'error',
         text1: '导出失败',
+        text2: e?.message || '请稍后重试',
+        position: 'top',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportTemplate = async () => {
+    if (busy) return;
+    setBusy(true);
+    setExportSheetVisible(false);
+    try {
+      const res = await exportLedgerTemplate('xlsx');
+      Toast.show({
+        type: 'success',
+        text1: '导入模板已生成',
+        text2: res.fileName,
+        position: 'top',
+      });
+    } catch (e: any) {
+      Toast.show({
+        type: 'error',
+        text1: '生成模板失败',
         text2: e?.message || '请稍后重试',
         position: 'top',
       });
@@ -478,6 +503,10 @@ export default function LedgerHomeScreen() {
                 <Text style={styles.sheetOptionDesc}>带标题的表格文档，适合打印与分享</Text>
               </View>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.templateLink} onPress={handleExportTemplate}>
+              <Feather name="info" size={14} color={TEXT_MUTED} />
+              <Text style={styles.templateLinkText}>没有表格？导出一份导入模板（列名示例）</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.sheetCancel}
               onPress={() => setExportSheetVisible(false)}
@@ -507,6 +536,12 @@ export default function LedgerHomeScreen() {
                 <Text style={styles.sheetSubtitle} numberOfLines={1}>
                   {importPending.file.name}
                 </Text>
+                {importPending.parsed.mappedColumns.length > 0 && (
+                  <Text style={styles.importMapped}>
+                    {importPending.parsed.headerFound ? '已识别表头列' : '未识别到表头，按默认列顺序'}
+                    ：{importPending.parsed.mappedColumns.join(' / ')}
+                  </Text>
+                )}
                 <View style={styles.importSummary}>
                   <Text style={styles.importSummaryMain}>
                     识别到 {importPending.parsed.records.length} 笔账单
@@ -722,6 +757,24 @@ const styles = StyleSheet.create({
   sheetOptionDesc: { fontSize: 12, color: TEXT_MUTED, marginTop: 2 },
   sheetCancel: { marginTop: 6, alignItems: 'center', paddingVertical: 12 },
   sheetCancelText: { fontSize: 15, color: TEXT_MUTED, fontWeight: '600' },
+  templateLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+  },
+  templateLinkText: { fontSize: 13, color: TEXT_MUTED },
+  importMapped: {
+    fontSize: 12,
+    color: '#5F7A5F',
+    backgroundColor: '#F1F6F0',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
   importScroll: { maxHeight: 340 },
   importSummary: {
     backgroundColor: '#F7F1E6',

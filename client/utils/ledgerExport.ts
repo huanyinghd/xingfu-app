@@ -13,6 +13,7 @@ import dayjs from 'dayjs';
 import { ledger, storage, STORAGE_KEYS, generateId, LedgerRecord, LedgerRecordType } from '@/utils/storage';
 import { LedgerCategory, PRESET_LEDGER_CATEGORIES } from '@/utils/ledgerCategories';
 import { sanitizeFileName } from '@/utils/noteExport';
+import { base64ToBytes, decodeTextBytes, isZipBytes } from '@/utils/textDecoding';
 
 export type LedgerExportFormat = 'xlsx' | 'csv' | 'txt' | 'docx';
 
@@ -249,6 +250,35 @@ export async function exportLedgerRecords(format: LedgerExportFormat): Promise<L
     throw new Error('当前设备不支持系统分享，文件已生成在缓存目录');
   }
   return { uri, fileName, count: sorted.length };
+}
+
+/** 导出「导入模板」（表头 + 示例行），方便用户照格式准备表格 */
+export async function exportLedgerTemplate(format: 'xlsx' | 'csv' = 'xlsx'): Promise<{ uri: string; fileName: string }> {
+  const today = dayjs().format('YYYY-MM-DD');
+  const rows: string[][] = [
+    HEADER,
+    [today, '支出', '三餐', '32.5', '午饭'],
+    [today, '支出', '打车', '18', '加班回家'],
+    [today, '收入', '工资', '8000', '月薪'],
+  ];
+  const base = sanitizeFileName('记账导入模板');
+  const uri = `${appDir()}${base}.${format}`;
+  const fileName = `${base}.${format}`;
+  let mime = '';
+  if (format === 'csv') {
+    mime = 'text/csv';
+    await FileSystem.writeAsStringAsync(uri, buildCsv(rows), { encoding: FileSystem.EncodingType.UTF8 });
+  } else {
+    mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const b64 = await buildXlsxBase64(rows, '账单');
+    await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
+  }
+  if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: '记账导入模板' });
+  } else {
+    throw new Error('当前设备不支持系统分享，文件已生成在缓存目录');
+  }
+  return { uri, fileName };
 }
 
 /* ---------------- 导入：文件选择 ---------------- */
@@ -530,13 +560,18 @@ export interface LedgerParseResult {
   categoryStats: { name: string; count: number }[];
   /** 前 5 条预览 */
   preview: LedgerImportRecord[];
+  /** 识别到的列（中文名，按 日期/类型/分类/金额/备注 顺序） */
+  mappedColumns: string[];
+  /** 是否存在表头行 */
+  headerFound: boolean;
 }
 
 /** 常见分类说法 → 预设分类 id（用于按分类自动识别） */
 const CATEGORY_ALIASES: Record<string, string> = {
   // 食
   吃饭: 'food_meals', 三餐: 'food_meals', 早餐: 'food_meals', 午餐: 'food_meals', 晚餐: 'food_meals',
-  餐饮: 'food_meals', 伙食: 'food_meals', 饭: 'food_meals',
+  餐饮: 'food_meals', 伙食: 'food_meals', 饭: 'food_meals', 饮食: 'food_meals', 食堂: 'food_meals',
+  买菜: 'food_meals', 菜: 'food_meals',
   零食: 'food_snack', 小吃: 'food_snack',
   外卖: 'food_delivery', 美团: 'food_delivery', 饿了么: 'food_delivery',
   水果: 'food_fruit',
@@ -555,6 +590,7 @@ const CATEGORY_ALIASES: Record<string, string> = {
   话费: 'housing_network', 网费: 'housing_network', 通讯: 'housing_network', 通讯网费: 'housing_network',
   // 行
   地铁: 'transport_metro', 公交: 'transport_metro', 公交地铁: 'transport_metro', 通勤: 'transport_metro',
+  交通: 'transport_metro', 出行: 'transport_metro',
   打车: 'transport_taxi', 出租车: 'transport_taxi', 滴滴: 'transport_taxi', 网约车: 'transport_taxi',
   加油: 'transport_fuel', 油费: 'transport_fuel',
   单车: 'transport_bike', 共享单车: 'transport_bike', 骑行: 'transport_bike',
@@ -574,6 +610,24 @@ const CATEGORY_ALIASES: Record<string, string> = {
   理财: 'income_invest', 投资: 'income_invest', 利息: 'income_invest', 基金: 'income_invest', 股票: 'income_invest',
   兼职: 'income_side', 外快: 'income_side', 兼职外快: 'income_side',
   其他收入: 'income_other',
+  // 一级分类简写（放在最后，避免抢占更精确的匹配）
+  衣: 'clothing_apparel', 食: 'food_meals', 住: 'housing_home', 行: 'transport_metro',
+};
+
+/** 一级分类（衣/食/住/行/其他/收入）→ 该组默认二级分类 id */
+const GROUP_DEFAULT_CATEGORY: Record<string, string> = {
+  衣: 'clothing_apparel',
+  食: 'food_meals',
+  住: 'housing_home',
+  行: 'transport_metro',
+  其他: 'other_daily',
+  收入: 'income_other',
+  clothing: 'clothing_apparel',
+  food: 'food_meals',
+  housing: 'housing_home',
+  transport: 'transport_metro',
+  other: 'other_daily',
+  income: 'income_other',
 };
 
 function fallbackCategory(type: LedgerRecordType): LedgerCategory {
@@ -610,6 +664,12 @@ export function resolveLedgerCategory(
   const aliasId = CATEGORY_ALIASES[text];
   if (aliasId) {
     c = categories.find((x) => x.id === aliasId);
+    if (c) return { category: c, fallback: false };
+  }
+  // 3.5 一级分类（衣 / 食 / 住 / 行 / 其他 / 收入）→ 归入该组默认二级分类
+  const groupId = GROUP_DEFAULT_CATEGORY[text] || GROUP_DEFAULT_CATEGORY[text.toLowerCase()];
+  if (groupId) {
+    c = categories.find((x) => x.id === groupId);
     if (c) return { category: c, fallback: false };
   }
   // 4. 名称包含（分类名包含输入 或 输入包含分类名）
@@ -652,8 +712,16 @@ export function normalizeLedgerDate(raw: string): string | null {
       return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
     }
   }
-  const m = s.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);
-  if (m) {
+  // 8 位纯数字：20261201
+  if (/^\d{8}$/.test(s)) {
+    const y = parseInt(s.slice(0, 4), 10);
+    const mo = parseInt(s.slice(4, 6), 10);
+    const d = parseInt(s.slice(6, 8), 10);
+    if (y >= 1900 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return `${y}-${pad2(mo)}-${pad2(d)}`;
+    }
+  }
+  const m = s.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);  if (m) {
     const y = parseInt(m[1], 10);
     const mo = parseInt(m[2], 10);
     const d = parseInt(m[3], 10);
@@ -673,8 +741,14 @@ export function normalizeLedgerDate(raw: string): string | null {
 function parseLedgerType(raw: string): LedgerRecordType | null {
   const s = String(raw || '').trim().toLowerCase();
   if (!s) return null;
+  // 数字/符号简写：1 = 收入，0 = 支出
+  if (s === '1' || s === '+1') return 'income';
+  if (s === '0' || s === '-1') return 'expense';
   if (s.includes('收入') || s.includes('income') || s === '+' || s.includes('入账') || s.includes('收益')) return 'income';
   if (s.includes('支出') || s.includes('expense') || s === '-' || s.includes('出账')) return 'expense';
+  // 单字简写：收 / 支 / 入 / 出
+  if (s === '收' || s === '入' || s === 'in') return 'income';
+  if (s === '支' || s === '出' || s === 'out') return 'expense';
   return null;
 }
 
@@ -693,11 +767,11 @@ function mapColumns(rows: string[][]): { headerFound: boolean; map: ColumnMap; d
   const first = rows[0].map((c) => (c || '').trim().toLowerCase());
   const find = (kws: string[]): number => first.findIndex((c) => kws.some((k) => c.includes(k)));
   const map: ColumnMap = {
-    date: find(['日期', '时间', 'date']),
-    type: find(['类型', '收支', 'type']),
+    date: find(['日期', '时间', 'date', 'time']),
+    type: find(['类型', '收支', '收入支出', '收支类型', 'type', '收/支']),
     category: find(['分类', '类别', '科目', 'category']),
-    amount: find(['金额', 'amount', '数额', '钱']),
-    note: find(['备注', '说明', '摘要', 'note']),
+    amount: find(['金额', 'amount', '数额', '钱', 'money']),
+    note: find(['备注', '说明', '摘要', 'note', 'memo', 'remark']),
   };
   const hits = Object.values(map).filter((i) => i >= 0).length;
   if (hits >= 2) {
@@ -718,7 +792,7 @@ function mapColumns(rows: string[][]): { headerFound: boolean; map: ColumnMap; d
 
 /** 二维行 → 记账记录（自动识别列、日期、金额、类型与分类） */
 export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory[]): LedgerParseResult {
-  const { map, dataStart } = mapColumns(rows);
+  const { headerFound, map, dataStart } = mapColumns(rows);
   const records: LedgerImportRecord[] = [];
   let failed = 0;
   let fallbackCount = 0;
@@ -753,7 +827,11 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
     const { category, fallback } = resolveLedgerCategory(catRaw, type, categories);
     if (fallback) fallbackCount += 1;
 
-    const date = normalizeLedgerDate(get(map.date)) || dayjs().format('YYYY-MM-DD');
+    const date = normalizeLedgerDate(get(map.date));
+    if (!date) {
+      failed += 1;
+      continue;
+    }
     const note = get(map.note) || undefined;
 
     records.push({
@@ -774,6 +852,17 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
 
+  const COLUMN_LABELS: Record<keyof ColumnMap, string> = {
+    date: '日期',
+    type: '类型',
+    category: '分类',
+    amount: '金额',
+    note: '备注',
+  };
+  const mappedColumns = (['date', 'type', 'category', 'amount', 'note'] as (keyof ColumnMap)[])
+    .filter((k) => map[k] >= 0)
+    .map((k) => COLUMN_LABELS[k]);
+
   return {
     records,
     failed,
@@ -782,10 +871,78 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
     fallbackCount,
     categoryStats,
     preview: records.slice(0, 5),
+    mappedColumns,
+    headerFound,
   };
 }
 
-/** 读取并解析账单文件（.csv / .txt / .xlsx / .docx） */
+/** SpreadsheetML 2003（Excel 另存的 XML 表格）：<Row><Cell><Data> */
+function parseSpreadsheetXml(xml: string): string[][] {
+  const rows: string[][] = [];
+  const rowRe = /<Row(?:\s[^>]*)?>([\s\S]*?)<\/Row>/g;
+  let rm: RegExpExecArray | null;
+  while ((rm = rowRe.exec(xml)) !== null) {
+    const cells: string[] = [];
+    const cellRe = /<Cell(?:\s[^>]*)?>([\s\S]*?)<\/Cell>/g;
+    let cm: RegExpExecArray | null;
+    while ((cm = cellRe.exec(rm[1])) !== null) {
+      let text = '';
+      const dataRe = /<Data(?:\s[^>]*)?>([\s\S]*?)<\/Data>/g;
+      let dm: RegExpExecArray | null;
+      while ((dm = dataRe.exec(cm[1])) !== null) text += dm[1];
+      cells.push(decodeXmlEntities(text).trim());
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+
+/** HTML 表格（Excel 另存的 .xls 常见形态） */
+function parseHtmlTable(html: string): string[][] {
+  const rows: string[][] = [];
+  const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let trm: RegExpExecArray | null;
+  while ((trm = trRe.exec(html)) !== null) {
+    const cells: string[] = [];
+    const tdRe = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+    let tdm: RegExpExecArray | null;
+    while ((tdm = tdRe.exec(trm[1])) !== null) {
+      const text = tdm[1]
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&amp;/gi, '&')
+        .replace(/&#x?[0-9a-fA-F]+;/g, (entity: string) => {
+          const isHex = entity[2] === 'x' || entity[2] === 'X';
+          const num = parseInt(entity.slice(isHex ? 3 : 2, -1), isHex ? 16 : 10);
+          return Number.isNaN(num) ? '' : String.fromCharCode(num);
+        })
+        .trim();
+      cells.push(text);
+    }
+    if (cells.length > 0) rows.push(cells);
+  }
+  return rows;
+}
+
+/**
+ * 兼容旧版 .xls：
+ * - 实际是 xlsx（zip 容器）→ 返回 null，由上层按 xlsx 解析
+ * - Excel 另存的 XML 表格（SpreadsheetML）/ HTML 表格 / 制表符文本 → 解析
+ * - 真正的二进制 BIFF 无法解析 → 返回空数组
+ */
+function parseXlsLegacyBytes(bytes: Uint8Array): string[][] | null {
+  if (isZipBytes(bytes)) return null;
+  const { text } = decodeTextBytes(bytes);
+  if (/<Workbook[\s>]/i.test(text) && /<Row[\s>]/i.test(text)) return parseSpreadsheetXml(text);
+  if (/<table[\s>]/i.test(text)) return parseHtmlTable(text);
+  return parseDelimitedText(text);
+}
+
+/** 读取并解析账单文件（.csv / .txt / .xlsx / .xls / .docx） */
 export async function parseLedgerFile(file: PickedLedgerFile, categories: LedgerCategory[]): Promise<LedgerParseResult> {
   let rows: string[][] = [];
 
@@ -800,11 +957,22 @@ export async function parseLedgerFile(file: PickedLedgerFile, categories: Ledger
     const xml = await xmlFile.async('string');
     rows = extractDocxRows(xml);
   } else if (file.ext === 'xls') {
-    throw new Error('旧版 .xls 格式暂不支持，请在 Excel 中另存为 .xlsx 后再导入');
+    const base64 = await FileSystem.readAsStringAsync(file.uri, { encoding: FileSystem.EncodingType.Base64 });
+    const bytes = base64ToBytes(base64);
+    const legacy = parseXlsLegacyBytes(bytes);
+    if (legacy === null) {
+      // 实为 xlsx 格式的 .xls 文件
+      rows = await parseXlsxBase64(base64);
+    } else if (legacy.length === 0) {
+      throw new Error('旧版二进制 .xls 暂不支持，请在 Excel 中另存为 .xlsx 后再导入');
+    } else {
+      rows = legacy;
+    }
   } else {
-    // csv / txt / 其它文本
-    const raw = await FileSystem.readAsStringAsync(file.uri, { encoding: FileSystem.EncodingType.UTF8 });
-    rows = parseDelimitedText(raw);
+    // csv / txt / 其它文本：读取字节后自动识别 UTF-8 / UTF-16LE / GBK 编码
+    const base64 = await FileSystem.readAsStringAsync(file.uri, { encoding: FileSystem.EncodingType.Base64 });
+    const { text } = decodeTextBytes(base64ToBytes(base64));
+    rows = parseDelimitedText(text);
   }
 
   if (rows.length === 0) {
