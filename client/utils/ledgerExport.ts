@@ -552,6 +552,8 @@ export interface LedgerImportRecord {
 export interface LedgerParseResult {
   records: LedgerImportRecord[];
   failed: number;
+  /** 「不计收支」等中性流水，整行跳过 */
+  skipped: number;
   incomeCount: number;
   expenseCount: number;
   /** 分类未识别（归入「其他」）的数量 */
@@ -576,6 +578,7 @@ const CATEGORY_ALIASES: Record<string, string> = {
   外卖: 'food_delivery', 美团: 'food_delivery', 饿了么: 'food_delivery',
   水果: 'food_fruit',
   饮品: 'food_drinks', 奶茶: 'food_drinks', 咖啡: 'food_drinks', 甜点: 'food_drinks', 饮料: 'food_drinks',
+  星巴克: 'food_drinks', 拿铁: 'food_drinks', 瑞幸: 'food_drinks',
   // 衣
   衣服: 'clothing_apparel', 服装: 'clothing_apparel', 服饰: 'clothing_apparel', 买衣服: 'clothing_apparel',
   鞋: 'clothing_shoes', 鞋子: 'clothing_shoes', 鞋包: 'clothing_shoes', 包包: 'clothing_shoes',
@@ -592,6 +595,7 @@ const CATEGORY_ALIASES: Record<string, string> = {
   地铁: 'transport_metro', 公交: 'transport_metro', 公交地铁: 'transport_metro', 通勤: 'transport_metro',
   交通: 'transport_metro', 出行: 'transport_metro',
   打车: 'transport_taxi', 出租车: 'transport_taxi', 滴滴: 'transport_taxi', 网约车: 'transport_taxi',
+  快车: 'transport_taxi', 专车: 'transport_taxi', 顺风车: 'transport_taxi',
   加油: 'transport_fuel', 油费: 'transport_fuel',
   单车: 'transport_bike', 共享单车: 'transport_bike', 骑行: 'transport_bike',
   机票: 'transport_travel', 火车: 'transport_travel', 高铁: 'transport_travel', 差旅: 'transport_travel',
@@ -604,6 +608,22 @@ const CATEGORY_ALIASES: Record<string, string> = {
   学习: 'other_learn', 书籍: 'other_learn', 课程: 'other_learn', 教育: 'other_learn', 培训: 'other_learn',
   学习提升: 'other_learn',
   人情: 'other_gift', 礼物: 'other_gift', 红包: 'other_gift', 请客: 'other_gift', 人情往来: 'other_gift',
+  // 常见记账 App（支付宝 / 微信 / 随手记）的分类名
+  餐饮美食: 'food_meals', 食品酒水: 'food_meals', 饮食酒水: 'food_meals', 买菜做饭: 'food_meals',
+  交通出行: 'transport_metro', 行车交通: 'transport_metro',
+  服饰装扮: 'clothing_apparel', 衣服饰品: 'clothing_apparel', 服饰鞋包: 'clothing_apparel',
+  住房物业: 'housing_property', 居家物业: 'housing_home', 住房: 'housing_rent',
+  充值缴费: 'housing_utility', 生活缴费: 'housing_utility', 缴费: 'housing_utility',
+  通讯物流: 'housing_network', 通讯缴费: 'housing_network',
+  爱车养车: 'transport_fuel', 养车: 'transport_fuel', 汽车养护: 'transport_fuel',
+  酒店旅游: 'transport_travel', 旅行: 'transport_travel', 旅游度假: 'other_entertain',
+  文化休闲: 'other_entertain', 休闲娱乐: 'other_entertain', 运动户外: 'other_entertain',
+  医疗保健: 'other_medical', 健康医疗: 'other_medical',
+  学习进修: 'other_learn', 教育培训: 'other_learn', 学费: 'other_learn',
+  转账红包: 'other_gift', 红包礼金: 'other_gift', 转账: 'other_gift', 礼金: 'other_gift',
+  其他杂项: 'other_daily', 杂项: 'other_daily', 母婴亲子: 'other_daily', 母婴: 'other_daily',
+  宠物: 'other_daily', 金融保险: 'other_daily', 保险: 'other_daily', 还款: 'other_daily', 信用卡: 'other_daily',
+  红包收入: 'income_other', 退款: 'income_other', 报销: 'income_other', 转入: 'income_other',
   // 收入
   工资: 'income_salary', 薪水: 'income_salary', 月薪: 'income_salary',
   奖金: 'income_bonus', 年终奖: 'income_bonus', 绩效: 'income_bonus',
@@ -660,28 +680,26 @@ export function resolveLedgerCategory(
   // 2. 名称精确（同类型优先）
   c = categories.find((x) => x.name === text && x.type === type) || categories.find((x) => x.name === text);
   if (c) return { category: c, fallback: false };
-  // 3. 别名精确
+  // 3. 别名精确（需与记录类型一致，避免收入/支出串类）
   const aliasId = CATEGORY_ALIASES[text];
   if (aliasId) {
     c = categories.find((x) => x.id === aliasId);
-    if (c) return { category: c, fallback: false };
+    if (c && c.type === type) return { category: c, fallback: false };
   }
   // 3.5 一级分类（衣 / 食 / 住 / 行 / 其他 / 收入）→ 归入该组默认二级分类
   const groupId = GROUP_DEFAULT_CATEGORY[text] || GROUP_DEFAULT_CATEGORY[text.toLowerCase()];
   if (groupId) {
     c = categories.find((x) => x.id === groupId);
-    if (c) return { category: c, fallback: false };
+    if (c && c.type === type) return { category: c, fallback: false };
   }
-  // 4. 名称包含（分类名包含输入 或 输入包含分类名）
-  c =
-    categories.find((x) => x.type === type && (x.name.includes(text) || text.includes(x.name))) ||
-    categories.find((x) => x.name.includes(text) || text.includes(x.name));
+  // 4. 名称包含（分类名包含输入 或 输入包含分类名，仅同类型）
+  c = categories.find((x) => x.type === type && (x.name.includes(text) || text.includes(x.name)));
   if (c) return { category: c, fallback: false };
-  // 5. 别名关键词包含
+  // 5. 别名关键词包含（仅同类型）
   for (const key of Object.keys(CATEGORY_ALIASES)) {
     if (text.includes(key) || key.includes(text)) {
       c = categories.find((x) => x.id === CATEGORY_ALIASES[key]);
-      if (c) return { category: c, fallback: false };
+      if (c && c.type === type) return { category: c, fallback: false };
     }
   }
   return { category: fallbackCategory(type), fallback: true };
@@ -758,43 +776,66 @@ interface ColumnMap {
   category: number;
   amount: number;
   note: number;
+  /** 商品 / 交易对方等线索列（微信、支付宝账单没有分类列时用于推断分类） */
+  goods: number;
 }
 
-/** 识别表头列映射；无表头返回默认列序（0日期 1类型 2分类 3金额 4备注） */
+/** 表头关键词（按优先级排列，先匹配到的关键词优先） */
+const HEADER_KEYWORDS: Record<keyof ColumnMap, string[]> = {
+  date: ['日期', '时间', 'date', 'time'],
+  type: ['收/支', '收支', '收入支出', '收支类型', '类型', 'type'],
+  category: ['分类', '类别', '科目', 'category'],
+  amount: ['金额', 'amount', '数额', 'money', '花费', '钱'],
+  note: ['备注', '说明', '摘要', 'note', 'memo', 'remark'],
+  goods: ['商品', '交易对方', '交易对象', '商户', '用途', 'goods', 'merchant'],
+};
+
+/**
+ * 识别表头列映射。
+ * 兼容微信 / 支付宝账单等带多行说明的表头：在前 20 行内寻找表头行。
+ * 无表头时返回默认列序（0日期 1类型 2分类 3金额 4备注）。
+ */
 function mapColumns(rows: string[][]): { headerFound: boolean; map: ColumnMap; dataStart: number } {
-  const def: ColumnMap = { date: 0, type: 1, category: 2, amount: 3, note: 4 };
+  const def: ColumnMap = { date: 0, type: 1, category: 2, amount: 3, note: 4, goods: -1 };
   if (rows.length === 0) return { headerFound: false, map: def, dataStart: 0 };
-  const first = rows[0].map((c) => (c || '').trim().toLowerCase());
-  const find = (kws: string[]): number => first.findIndex((c) => kws.some((k) => c.includes(k)));
-  const map: ColumnMap = {
-    date: find(['日期', '时间', 'date', 'time']),
-    type: find(['类型', '收支', '收入支出', '收支类型', 'type', '收/支']),
-    category: find(['分类', '类别', '科目', 'category']),
-    amount: find(['金额', 'amount', '数额', '钱', 'money']),
-    note: find(['备注', '说明', '摘要', 'note', 'memo', 'remark']),
-  };
-  const hits = Object.values(map).filter((i) => i >= 0).length;
-  if (hits >= 2) {
-    return {
-      headerFound: true,
-      map: {
-        date: map.date >= 0 ? map.date : def.date,
-        type: map.type >= 0 ? map.type : -1,
-        category: map.category >= 0 ? map.category : def.category,
-        amount: map.amount >= 0 ? map.amount : def.amount,
-        note: map.note >= 0 ? map.note : -1,
-      },
-      dataStart: 1,
+  const scanLimit = Math.min(rows.length, 20);
+  for (let i = 0; i < scanLimit; i++) {
+    const cells = (rows[i] || []).map((c) => (c || '').trim().toLowerCase());
+    if (cells.length < 2) continue;
+    const find = (kws: string[]): number => {
+      for (const kw of kws) {
+        const idx = cells.findIndex((c) => c !== '' && c.includes(kw));
+        if (idx >= 0) return idx;
+      }
+      return -1;
     };
+    const map: ColumnMap = {
+      date: find(HEADER_KEYWORDS.date),
+      type: find(HEADER_KEYWORDS.type),
+      category: find(HEADER_KEYWORDS.category),
+      amount: find(HEADER_KEYWORDS.amount),
+      note: find(HEADER_KEYWORDS.note),
+      goods: find(HEADER_KEYWORDS.goods),
+    };
+    const hits = Object.values(map).filter((x) => x >= 0).length;
+    if (map.amount >= 0 && hits >= 2) {
+      return { headerFound: true, map, dataStart: i + 1 };
+    }
   }
   return { headerFound: false, map: def, dataStart: 0 };
 }
+
+/** 「不计收支」等中性流水类型（微信 / 支付宝账单） */
+const NEUTRAL_TYPE_RE = /^(?:不计收支|不计入|中性|neutral|\/|-)$/i;
+/** 备注占位符（账单里常用 / 或 - 表示空） */
+const PLACEHOLDER_RE = /^[\\/—–-]+$/;
 
 /** 二维行 → 记账记录（自动识别列、日期、金额、类型与分类） */
 export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory[]): LedgerParseResult {
   const { headerFound, map, dataStart } = mapColumns(rows);
   const records: LedgerImportRecord[] = [];
   let failed = 0;
+  let skipped = 0;
   let fallbackCount = 0;
   const statMap = new Map<string, number>();
 
@@ -804,18 +845,28 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
 
     const get = (idx: number): string => (idx >= 0 && idx < row.length ? String(row[idx] ?? '').trim() : '');
 
+    const typeRaw = get(map.type);
+    const goodsRaw = get(map.goods);
+    const noteRaw = get(map.note);
+
+    // 微信 / 支付宝账单里的「不计收支」中性流水，整行跳过
+    if (NEUTRAL_TYPE_RE.test(typeRaw)) {
+      skipped += 1;
+      continue;
+    }
+
     const amount = parseLedgerAmount(get(map.amount));
     if (amount === null || amount <= 0) {
       failed += 1;
       continue;
     }
 
-    const typeRaw = get(map.type);
-    const catRaw = get(map.category);
+    // 没有分类列时，用商品 / 交易对方列作为分类线索
+    const catRaw = get(map.category) || goodsRaw;
 
     let type: LedgerRecordType | null = parseLedgerType(typeRaw);
     if (!type) {
-      // 类型列缺失/无法识别时：按分类推断（收入类分类 → 收入）
+      // 类型列缺失/无法识别时：按分类推断（收入类分类 → 收入），其余按支出
       if (catRaw) {
         const probe = resolveLedgerCategory(catRaw, 'expense', categories);
         type = probe.category.type === 'income' ? 'income' : 'expense';
@@ -824,15 +875,22 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
       }
     }
 
-    const { category, fallback } = resolveLedgerCategory(catRaw, type, categories);
-    if (fallback) fallbackCount += 1;
+    let resolved = resolveLedgerCategory(catRaw, type, categories);
+    if (resolved.fallback && goodsRaw && goodsRaw !== catRaw) {
+      const second = resolveLedgerCategory(goodsRaw, type, categories);
+      if (!second.fallback) resolved = second;
+    }
+    const category = resolved.category;
+    if (resolved.fallback) fallbackCount += 1;
 
     const date = normalizeLedgerDate(get(map.date));
     if (!date) {
       failed += 1;
       continue;
     }
-    const note = get(map.note) || undefined;
+    // 备注列里的 / 、- 等占位符视为空，回退用商品 / 交易对方
+    const noteClean = noteRaw && !PLACEHOLDER_RE.test(noteRaw) ? noteRaw : '';
+    const note = noteClean || goodsRaw || undefined;
 
     records.push({
       type,
@@ -858,6 +916,7 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
     category: '分类',
     amount: '金额',
     note: '备注',
+    goods: '商品',
   };
   const mappedColumns = (['date', 'type', 'category', 'amount', 'note'] as (keyof ColumnMap)[])
     .filter((k) => map[k] >= 0)
@@ -866,6 +925,7 @@ export function rowsToLedgerRecords(rows: string[][], categories: LedgerCategory
   return {
     records,
     failed,
+    skipped,
     incomeCount: records.filter((r) => r.type === 'income').length,
     expenseCount: records.filter((r) => r.type === 'expense').length,
     fallbackCount,

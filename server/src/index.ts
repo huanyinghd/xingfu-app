@@ -19,7 +19,7 @@ const storage = new S3Storage({
   bucketName: process.env.COZE_BUCKET_NAME,
   region: "cn-beijing",
 });
-const APK_KEY = "xingfu-app_1.1.5_d45a2d2a_d769c386.apk";
+const APK_KEY = "xingfu-app_1.1.6_f4d98004_f93442db.apk";
 
 // Middleware
 app.use(cors());

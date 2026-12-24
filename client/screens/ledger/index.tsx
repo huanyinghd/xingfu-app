@@ -560,6 +560,11 @@ export default function LedgerHomeScreen() {
                       跳过 {importPending.parsed.failed} 行无法解析的数据
                     </Text>
                   )}
+                  {importPending.parsed.skipped > 0 && (
+                    <Text style={styles.importSummarySub}>
+                      已忽略 {importPending.parsed.skipped} 条「不计收支」流水
+                    </Text>
+                  )}
                 </View>
 
                 <Text style={styles.importLabel}>按分类自动识别</Text>
