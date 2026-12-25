@@ -22,7 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FAF5EF"
+        "backgroundColor": "#FFFFFF"
       },
       "package": `com.xingfu.app`
     },
@@ -44,7 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FAF5EF"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [
