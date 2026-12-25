@@ -1,8 +1,10 @@
+import { useCallback, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LogBox } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { Provider } from '@/components/Provider';
+import { WelcomeUniverse } from '@/components/WelcomeUniverse';
 import { EyeCareProvider } from '@/contexts/EyeCareContext';
 
 import '../global.css';
@@ -11,7 +13,17 @@ LogBox.ignoreLogs([
   "TurboModuleRegistry.getEnforcing(...): 'RNMapsAirModule' could not be found",
 ]);
 
+// 欢迎页（粒子宇宙）仅在冷启动时播放一次
+let welcomeShown = false;
+
 export default function RootLayout() {
+  const [welcomeVisible, setWelcomeVisible] = useState(!welcomeShown);
+
+  const handleWelcomeFinish = useCallback(() => {
+    welcomeShown = true;
+    setWelcomeVisible(false);
+  }, []);
+
   return (
     <Provider>
       <EyeCareProvider>
@@ -163,6 +175,7 @@ export default function RootLayout() {
           }}
         />
       </Stack>
+      {welcomeVisible ? <WelcomeUniverse onFinish={handleWelcomeFinish} /> : null}
       <Toast />
       </EyeCareProvider>
     </Provider>
