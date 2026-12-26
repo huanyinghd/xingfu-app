@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -23,7 +23,9 @@ import { ideas, todos, notes, type Idea } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.44, 176);
+const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.42, 168);
+const CANVAS_MIN_HEIGHT = SCREEN_HEIGHT - 170;
+const CANVAS_BOTTOM_PAD = 150;
 
 // 星辰碎片（透明底 PNG，随机形状 + 离子虹彩）
 const SHARD_IMAGES = [
@@ -33,6 +35,8 @@ const SHARD_IMAGES = [
   require('@/assets/shards/shard4.png'),
   require('@/assets/shards/shard5.png'),
   require('@/assets/shards/shard6.png'),
+  require('@/assets/shards/shard7.png'),
+  require('@/assets/shards/shard8.png'),
 ];
 
 // 星海深空背景素材
@@ -64,38 +68,56 @@ const getShardIndex = (id: string): number => {
 };
 
 // 避免重叠的位置生成
-const generateNonOverlappingPosition = (
-  existingPositions: { x: number; y: number; width: number; height: number }[],
-  cardWidth: number,
-  cardHeight: number,
-  maxAttempts: number = 50
-): { x: number; y: number } => {
-  const padding = 14;
-  const headerHeight = 110;
-  const footerHeight = 110;
-  const availableWidth = Math.max(SCREEN_WIDTH - cardWidth - padding * 2, 10);
-  const availableHeight = Math.max(
-    SCREEN_HEIGHT - headerHeight - footerHeight - cardHeight - padding * 2,
-    10
+type Rect = { x: number; y: number; width: number; height: number };
+const LAYOUT_GAP = 10;
+
+// 按内容长度决定碎片卡片尺寸（排布与渲染必须用同一套尺寸）
+const cardSizeFor = (content: string) => {
+  const len = content.length;
+  return {
+    width: len > 40 ? CARD_BASE_SIZE * 1.12 : CARD_BASE_SIZE,
+    height: len > 70 ? CARD_BASE_SIZE * 1.3 : CARD_BASE_SIZE * 1.05,
+  };
+};
+
+// 两个矩形是否重叠（真实 AABB 判定，留出安全间距）
+const rectsOverlap = (a: Rect, b: Rect, gap: number = LAYOUT_GAP) =>
+  !(
+    a.x + a.width + gap <= b.x ||
+    b.x + b.width + gap <= a.x ||
+    a.y + a.height + gap <= b.y ||
+    b.y + b.height + gap <= a.y
   );
 
-  for (let i = 0; i < maxAttempts; i++) {
-    const x = padding + Math.random() * availableWidth;
-    const y = headerHeight + padding + Math.random() * availableHeight;
+const overlapsAny = (placed: Rect[], pos: { x: number; y: number }, w: number, h: number) =>
+  placed.some((p) => rectsOverlap({ x: pos.x, y: pos.y, width: w, height: h }, p));
 
-    const overlaps = existingPositions.some(
-      (pos) =>
-        Math.abs(pos.x - x) < (pos.width + cardWidth) / 2 + 6 &&
-        Math.abs(pos.y - y) < (pos.height + cardHeight) / 2 + 6
-    );
+// 在给定纵向范围内找一个不重叠的位置：先随机尝试，失败后网格兜底
+const findFreePosition = (
+  placed: Rect[],
+  cardWidth: number,
+  cardHeight: number,
+  limitHeight: number
+): { x: number; y: number } => {
+  const pad = LAYOUT_GAP;
+  const maxX = Math.max(SCREEN_WIDTH - cardWidth - pad, pad);
+  const maxY = Math.max(limitHeight - cardHeight - pad, pad);
 
-    if (!overlaps) return { x, y };
+  for (let i = 0; i < 260; i++) {
+    const x = pad + Math.random() * Math.max(maxX - pad, 0);
+    const y = pad + Math.random() * Math.max(maxY - pad, 0);
+    if (!overlapsAny(placed, { x, y }, cardWidth, cardHeight)) return { x, y };
   }
 
-  return {
-    x: padding + Math.random() * availableWidth,
-    y: headerHeight + padding + Math.random() * availableHeight,
-  };
+  // 兜底：网格扫描，保证一定能找到一个不重叠的落点
+  for (let y = pad; y <= maxY; y += 22) {
+    for (let x = pad; x <= maxX; x += 22) {
+      if (!overlapsAny(placed, { x, y }, cardWidth, cardHeight)) return { x, y };
+    }
+  }
+
+  // 极端情况：往下新开一行
+  return { x: pad, y: maxY + cardHeight };
 };
 
 interface FragmentCardProps {
@@ -154,37 +176,56 @@ export default function IdeasScreen() {
   const router = useSafeRouter();
 
   const [ideasList, setIdeasList] = useState<Idea[]>([]);
+  const [canvasHeight, setCanvasHeight] = useState(CANVAS_MIN_HEIGHT);
+  const scrollRef = useRef<ScrollView>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingIdea, setEditingIdea] = useState<Idea | null>(null);
   const [newContent, setNewContent] = useState('');
 
   const loadIdeas = useCallback(async () => {
     const data = await ideas.getAll();
-    // 顺序排布：缺失坐标或与已有碎片重叠的，重新分配一个不重叠的位置
-    const placed: { x: number; y: number; width: number; height: number }[] = [];
+    // 顺序排布：缺失坐标、越界或与已有碎片重叠的，重新分配一个不重叠的位置
+    const placed: Rect[] = [];
     const changed: { id: string; position: { x: number; y: number } }[] = [];
-    const ideasWithPositions = data.map((idea) => {
-      const pos = idea.position && idea.position.x !== undefined ? idea.position : null;
-      const overlaps =
+    let maxBottom = 0;
+
+    const ideasWithPositions = data.map((idea, index) => {
+      const size = cardSizeFor(idea.content);
+      const raw = idea.position;
+      const pos =
+        raw && Number.isFinite(raw.x) && Number.isFinite(raw.y) ? { x: raw.x, y: raw.y } : null;
+
+      // 画布高度随碎片数量增长，给新碎片留出纵向空间
+      const limitHeight = Math.max(CANVAS_MIN_HEIGHT, index * 120 + 360);
+
+      const invalid =
         !pos ||
-        placed.some(
-          (p) =>
-            Math.abs(p.x - pos.x) < (p.width + CARD_BASE_SIZE) / 2 + 6 &&
-            Math.abs(p.y - pos.y) < (p.height + CARD_BASE_SIZE) / 2 + 6
-        );
-      if (overlaps) {
-        const nextPos = generateNonOverlappingPosition(placed, CARD_BASE_SIZE, CARD_BASE_SIZE);
-        placed.push({ ...nextPos, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE });
+        pos.x < 0 ||
+        pos.y < 0 ||
+        pos.x + size.width > SCREEN_WIDTH ||
+        pos.y + size.height > limitHeight ||
+        overlapsAny(placed, pos, size.width, size.height);
+
+      if (invalid) {
+        const nextPos = findFreePosition(placed, size.width, size.height, limitHeight);
+        placed.push({ ...nextPos, width: size.width, height: size.height });
         changed.push({ id: idea.id, position: nextPos });
+        maxBottom = Math.max(maxBottom, nextPos.y + size.height);
         return { ...idea, position: nextPos };
       }
-      placed.push({ ...pos!, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE });
+
+      placed.push({ ...pos!, width: size.width, height: size.height });
+      maxBottom = Math.max(maxBottom, pos!.y + size.height);
       return idea;
     });
-    changed.forEach((c) => {
-      ideas.update(c.id, { position: c.position });
-    });
+
+    // 串行写回，避免多次读改写互相覆盖导致位置丢失
+    for (const c of changed) {
+      // eslint-disable-next-line no-await-in-loop
+      await ideas.update(c.id, { position: c.position });
+    }
     setIdeasList(ideasWithPositions);
+    setCanvasHeight(Math.max(CANVAS_MIN_HEIGHT, maxBottom + CANVAS_BOTTOM_PAD));
   }, []);
 
   useEffect(() => {
@@ -206,17 +247,27 @@ export default function IdeasScreen() {
   const handleAddIdea = async () => {
     if (!newContent.trim()) return;
 
-    const existingPositions = ideasList
+    const content = newContent;
+    const size = cardSizeFor(content);
+    const placed: Rect[] = ideasList
       .filter((i) => i.position)
-      .map((i) => ({ ...i.position!, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE }));
-    const position = generateNonOverlappingPosition(existingPositions, CARD_BASE_SIZE, CARD_BASE_SIZE);
+      .map((i) => {
+        const s = cardSizeFor(i.content);
+        return { x: i.position.x, y: i.position.y, width: s.width, height: s.height };
+      });
+    const limitHeight = Math.max(CANVAS_MIN_HEIGHT, ideasList.length * 120 + 360);
+    const position = findFreePosition(placed, size.width, size.height, limitHeight);
 
-    await ideas.create(newContent, 'rectangle', position);
+    await ideas.create(content, 'rectangle', position);
     await triggerDrop('create_idea');
 
     setNewContent('');
     setModalVisible(false);
     loadIdeas();
+    // 新碎片可能落在画布下方，自动滚到它附近
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(position.y - 120, 0), animated: true });
+    }, 320);
   };
 
   const handleUpdateIdea = async () => {
@@ -299,11 +350,9 @@ export default function IdeasScreen() {
 
       {/* ---------- 碎片星域 ---------- */}
       <ScrollView
+        ref={scrollRef}
         style={styles.canvas}
-        contentContainerStyle={[
-          styles.canvasContent,
-          { minHeight: SCREEN_HEIGHT - 180, paddingBottom: insets.bottom + 130 },
-        ]}
+        contentContainerStyle={[styles.canvasContent, { height: canvasHeight }]}
         showsVerticalScrollIndicator={false}
       >
         {ideasList.length === 0 ? (
@@ -578,9 +627,9 @@ const styles = StyleSheet.create({
   },
   coreScrim: {
     position: 'absolute',
-    width: '62%',
-    height: '62%',
-    opacity: 0.55,
+    width: '58%',
+    height: '58%',
+    opacity: 0.42,
   },
   cardTextWrap: {
     position: 'absolute',
