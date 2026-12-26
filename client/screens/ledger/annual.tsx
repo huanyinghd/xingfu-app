@@ -49,7 +49,7 @@ export default function LedgerAnnualScreen() {
   const barData = stats.monthly.map(m => ({
     value: m.expense,
     label: `${m.month}月`,
-    frontColor: m.expense === 0 ? '#EDE4D6' : '#D4A574',
+    frontColor: m.expense === 0 ? '#EDE4D6' : '#b07b4f',
   }));
 
   const lineData = stats.monthly.map(m => ({
@@ -119,12 +119,12 @@ export default function LedgerAnnualScreen() {
               noOfSections={4}
               yAxisThickness={0}
               xAxisThickness={1}
-              xAxisColor="#EFE7DA"
-              frontColor="#D4A574"
+              xAxisColor="#eadcc8"
+              frontColor="#b07b4f"
               rulesType="solid"
-              rulesColor="#F2EDE4"
-              yAxisTextStyle={{ fontSize: 10, color: '#B8AB9C' }}
-              xAxisLabelTextStyle={{ fontSize: 10, color: '#B8AB9C' }}
+              rulesColor="#f6edde"
+              yAxisTextStyle={{ fontSize: 10, color: '#b09c88' }}
+              xAxisLabelTextStyle={{ fontSize: 10, color: '#b09c88' }}
               hideOrigin
               isAnimated
             />
@@ -144,18 +144,18 @@ export default function LedgerAnnualScreen() {
               height={170}
               spacing={32}
               thickness={3}
-              color="#8FB996"
-              dataPointsColor="#8FB996"
+              color="#7b9e6b"
+              dataPointsColor="#7b9e6b"
               dataPointsRadius={4}
               hideDataPoints={false}
               noOfSections={4}
               yAxisThickness={0}
               xAxisThickness={1}
-              xAxisColor="#EFE7DA"
+              xAxisColor="#eadcc8"
               rulesType="solid"
-              rulesColor="#F2EDE4"
-              yAxisTextStyle={{ fontSize: 10, color: '#B8AB9C' }}
-              xAxisLabelTextStyle={{ fontSize: 10, color: '#B8AB9C' }}
+              rulesColor="#f6edde"
+              yAxisTextStyle={{ fontSize: 10, color: '#b09c88' }}
+              xAxisLabelTextStyle={{ fontSize: 10, color: '#b09c88' }}
               areaChart
               startFillColor="rgba(143,185,150,0.25)"
               endFillColor="rgba(143,185,150,0.02)"
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderRadius: 16,
     paddingVertical: 12,
     marginBottom: 16,
@@ -218,11 +218,11 @@ const styles = StyleSheet.create({
   totalCell: { flex: 1, alignItems: 'center' },
   totalLabel: { fontSize: 12, color: TEXT_MUTED },
   totalValue: { fontSize: 18, fontWeight: '800', marginTop: 6 },
-  totalDivider: { width: 1, height: 34, backgroundColor: '#EFE7DA' },
+  totalDivider: { width: 1, height: 34, backgroundColor: '#eadcc8' },
   totalFoot: { fontSize: 12, color: TEXT_MUTED, marginTop: 12 },
   chartCard: { marginBottom: 12 },
   chartWrap: { marginTop: 6, paddingBottom: 4 },
-  chartEmpty: { textAlign: 'center', color: '#B8AB9C', fontSize: 13, paddingVertical: 32 },
+  chartEmpty: { textAlign: 'center', color: '#b09c88', fontSize: 13, paddingVertical: 32 },
   catWrap: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   pieWrap: { width: 190, alignItems: 'center' },
   legendWrap: { flex: 1, marginLeft: 12 },

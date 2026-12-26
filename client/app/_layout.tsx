@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LogBox } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { toastConfig } from '@/components/toastConfig';
 import { Provider } from '@/components/Provider';
 import { WelcomeUniverse } from '@/components/WelcomeUniverse';
 import { EyeCareProvider } from '@/contexts/EyeCareContext';
@@ -27,7 +28,7 @@ export default function RootLayout() {
   return (
     <Provider>
       <EyeCareProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           animation: 'slide_from_right',
@@ -35,9 +36,9 @@ export default function RootLayout() {
           gestureEnabled: true,
           gestureDirection: 'horizontal',
           headerStyle: {
-            backgroundColor: '#3D3224',
+            backgroundColor: '#fbf6ee',
           },
-          headerTintColor: '#fff',
+          headerTintColor: '#3e2e20',
           headerTitleStyle: {
             fontWeight: '600',
           },
@@ -121,62 +122,68 @@ export default function RootLayout() {
         <Stack.Screen
           name="ledger-stats"
           options={{
-            title: "分类统计",
-            headerStyle: { backgroundColor: '#F3E7D5' },
-            headerTintColor: '#4A3826',
+            title: "统计",
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="mine"
+          options={{
+            title: "我的",
+            headerShown: false,
           }}
         />
         <Stack.Screen
           name="ledger-monthly"
           options={{
             title: "月度分析",
-            headerStyle: { backgroundColor: '#F3E7D5' },
-            headerTintColor: '#4A3826',
+            headerStyle: { backgroundColor: '#fbf6ee' },
+            headerTintColor: '#3e2e20',
           }}
         />
         <Stack.Screen
           name="ledger-month-summary"
           options={{
             title: "月度汇总",
-            headerStyle: { backgroundColor: '#F3E7D5' },
-            headerTintColor: '#4A3826',
+            headerStyle: { backgroundColor: '#fbf6ee' },
+            headerTintColor: '#3e2e20',
           }}
         />
         <Stack.Screen
           name="ledger-quarterly"
           options={{
             title: "季度汇总",
-            headerStyle: { backgroundColor: '#F3E7D5' },
-            headerTintColor: '#4A3826',
+            headerStyle: { backgroundColor: '#fbf6ee' },
+            headerTintColor: '#3e2e20',
           }}
         />
         <Stack.Screen
           name="ledger-annual"
           options={{
             title: "年度汇总",
-            headerStyle: { backgroundColor: '#F3E7D5' },
-            headerTintColor: '#4A3826',
+            headerStyle: { backgroundColor: '#fbf6ee' },
+            headerTintColor: '#3e2e20',
           }}
         />
         <Stack.Screen
           name="ledger-categories"
           options={{
             title: "分类管理",
-            headerStyle: { backgroundColor: '#F3E7D5' },
-            headerTintColor: '#4A3826',
+            headerStyle: { backgroundColor: '#fbf6ee' },
+            headerTintColor: '#3e2e20',
           }}
         />
         <Stack.Screen
           name="world"
           options={{
             title: "我的世界",
-            headerStyle: { backgroundColor: '#3D3224' },
-            headerTintColor: '#fff',
+            headerStyle: { backgroundColor: '#fbf6ee' },
+            headerTintColor: '#3e2e20',
           }}
         />
       </Stack>
       {welcomeVisible ? <WelcomeUniverse onFinish={handleWelcomeFinish} /> : null}
-      <Toast />
+      <Toast config={toastConfig} />
       </EyeCareProvider>
     </Provider>
   );

@@ -5,7 +5,8 @@ import { Uniwind } from 'uniwind'
 // system: 跟随系统变化
 // light: 固定为 light 主题
 // dark: 固定为 dark 主题
-const DEFAULT_THEME: 'system' | 'light' | 'dark' = 'system'
+// 原木奶油风：强制浅色，保证任何系统设置下都是奶油底 + 深棕文字
+const DEFAULT_THEME: 'system' | 'light' | 'dark' = 'light'
 
 const WebOnlyColorSchemeUpdater = function ({ children }: { children?: ReactNode }) {
   useEffect(() => {
@@ -17,7 +18,8 @@ const WebOnlyColorSchemeUpdater = function ({ children }: { children?: ReactNode
       if (e.data?.event === 'coze.workbench.colorScheme') {
         const cs = e.data.colorScheme;
         if (typeof cs === 'string') {
-          Uniwind.setTheme(cs);
+          // 原木奶油风强制浅色：忽略宿主下发的深色指令
+          Uniwind.setTheme('light');
         }
       }
     }

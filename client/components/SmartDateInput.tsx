@@ -154,7 +154,7 @@ export const SmartDateInput = ({
         <FontAwesome6 
           name={iconName} 
           size={iconSize} 
-          color={iconColor || (value ? '#4B5563' : '#A89B8C')} 
+          color={iconColor || (value ? '##6f5c49' : '#9a8674')} 
           style={styles.icon}
         />
       </TouchableOpacity>
@@ -192,20 +192,20 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#374151', // Gray 700
+    color: '##3e2e20', // Gray 700
     marginBottom: 8,
     marginLeft: 2,
   },
   inputBox: {
     height: 52, // 增加高度提升触控体验
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderRadius: 12, // 更圆润的角
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB', // Gray 200
+    borderColor: '##eadcc8', // Gray 200
     // 增加轻微阴影提升层次感 (iOS)
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   inputBoxError: {
-    borderColor: '#D4877A', // Red 500
+    borderColor: '#c96f5b', // Red 500
     backgroundColor: '#FEF2F2', // Red 50
   },
   text: {
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   placeholder: {
-    color: '#A89B8C', // Gray 400 - 标准占位符颜色
+    color: '#9a8674', // Gray 400 - 标准占位符颜色
   },
   icon: {
     marginLeft: 12,
@@ -233,6 +233,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginLeft: 2,
     fontSize: 12,
-    color: '#D4877A',
+    color: '#c96f5b',
   }
 });

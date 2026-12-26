@@ -32,7 +32,7 @@ const QuarterCard: React.FC<{
   <Card style={[styles.qCard, active && styles.qCardActive]} padding={16}>
     <View style={styles.qHeader}>
       <View style={[styles.qBadge, active && styles.qBadgeActive]}>
-        <Text style={[styles.qBadgeText, active && { color: '#FFFFFF' }]}>
+        <Text style={[styles.qBadgeText, active && { color: '#fffdf8' }]}>
           {QUARTER_LABELS[quarter.quarter - 1]} · {year}
         </Text>
       </View>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderRadius: 16,
     paddingVertical: 12,
     marginBottom: 16,
@@ -186,20 +186,20 @@ const styles = StyleSheet.create({
   yTotalRow: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-between' },
   yCell: { flex: 1, alignItems: 'center' },
   yValue: { fontSize: 18, fontWeight: '800', marginTop: 6 },
-  yDivider: { width: 1, height: 34, backgroundColor: '#EFE7DA' },
+  yDivider: { width: 1, height: 34, backgroundColor: '#eadcc8' },
   yFoot: { fontSize: 12, color: TEXT_MUTED, marginTop: 12 },
   yFootStrong: { color: TEXT_MAIN, fontWeight: '700' },
   qCard: { marginBottom: 12 },
-  qCardActive: { borderWidth: 1.5, borderColor: '#D4A574' },
+  qCardActive: { borderWidth: 1.5, borderColor: '#b07b4f' },
   qHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   qBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#F3E7D5',
+    backgroundColor: '#fbf6ee',
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  qBadgeActive: { backgroundColor: '#D4A574' },
+  qBadgeActive: { backgroundColor: '#b07b4f' },
   qBadgeText: { fontSize: 12, fontWeight: '800', color: '#8A7358' },
   qCount: { fontSize: 12, color: TEXT_MUTED },
   qRow: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -208,8 +208,8 @@ const styles = StyleSheet.create({
   qValue: { fontSize: 16, fontWeight: '800' },
   qTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   qBar: { marginTop: 12 },
-  qTag: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FAF5EF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  qTag: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fbf6ee', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
   qTagDot: { width: 8, height: 8, borderRadius: 4 },
   qTagText: { fontSize: 11, fontWeight: '600', color: TEXT_MUTED },
-  qEmpty: { fontSize: 12, color: '#B8AB9C', marginTop: 12 },
+  qEmpty: { fontSize: 12, color: '#b09c88', marginTop: 12 },
 });

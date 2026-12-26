@@ -136,7 +136,7 @@ export default function LedgerMonthSummaryScreen() {
           </TouchableOpacity>
         </View>
         <TouchableOpacity style={styles.exportBtn} onPress={handleExport} activeOpacity={0.85}>
-          <Feather name="copy" size={16} color="#FFFFFF" />
+          <Feather name="copy" size={16} color="#fffdf8" />
           <Text style={styles.exportText}>复制汇总</Text>
         </TouchableOpacity>
       </View>
@@ -182,7 +182,7 @@ export default function LedgerMonthSummaryScreen() {
             <DayCard key={day.date} day={day} />
           ))}
           <View style={styles.bottomHint}>
-            <Feather name="copy" size={13} color="#B8AB9C" />
+            <Feather name="copy" size={13} color="#b09c88" />
             <Text style={styles.bottomHintText}>点击右上角「复制汇总」可留存整月账目</Text>
           </View>
         </>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderRadius: 16,
     paddingVertical: 12,
     shadowColor: WOOD_SHADOW,
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   exportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#D4A574',
+    backgroundColor: '#b07b4f',
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  exportText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  exportText: { color: '#fffdf8', fontSize: 13, fontWeight: '700' },
   summaryCard: { alignItems: 'center', marginBottom: 8 },
   summaryRow: {
     flexDirection: 'row',
@@ -240,8 +240,8 @@ const styles = StyleSheet.create({
   summaryCell: { flex: 1, alignItems: 'center' },
   summaryLabel: { fontSize: 13, color: TEXT_MUTED, marginBottom: 6 },
   summaryValue: { fontSize: 18, fontWeight: '800' },
-  summaryDivider: { width: 1, height: 34, backgroundColor: '#EFE7DA' },
-  summaryFoot: { fontSize: 12, color: '#B8AB9C', marginTop: 12 },
+  summaryDivider: { width: 1, height: 34, backgroundColor: '#eadcc8' },
+  summaryFoot: { fontSize: 12, color: '#b09c88', marginTop: 12 },
   dayCount: { fontSize: 13, color: TEXT_MUTED },
   dayCard: { marginBottom: 12 },
   dayHeader: {
@@ -254,8 +254,8 @@ const styles = StyleSheet.create({
   dayLabel: { fontSize: 15, fontWeight: '800', color: TEXT_MAIN },
   dayWeek: {
     fontSize: 11,
-    color: '#FFFFFF',
-    backgroundColor: '#A9825B',
+    color: '#fffdf8',
+    backgroundColor: '#a5713f',
     borderRadius: 8,
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -279,5 +279,5 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 12,
   },
-  bottomHintText: { fontSize: 12, color: '#B8AB9C' },
+  bottomHintText: { fontSize: 12, color: '#b09c88' },
 });

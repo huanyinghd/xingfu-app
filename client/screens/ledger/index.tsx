@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  ImageBackground,
   Alert,
   Platform,
   Modal,
@@ -13,20 +12,34 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { useEyeCare, EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { PressableScale } from '@/components/ui';
 import {
+  CreamCard,
+  IconButton,
+  ProgressBar,
+  BottomNav,
+} from '@/components/cream';
+import {
   ledger,
   ledgerCustomCategories,
   ledgerRecent,
+  ledgerBudget,
   LedgerRecord,
   LedgerCustomCategory,
 } from '@/utils/storage';
 import { LedgerCategory, mergeCategories, getCategoryById } from '@/utils/ledgerCategories';
-import { formatMoney, sumPeriod, PeriodSummary } from '@/utils/ledgerStats';
+import {
+  formatMoney,
+  sumPeriod,
+  PeriodSummary,
+  recordsInRange,
+  monthRange,
+} from '@/utils/ledgerStats';
 import {
   exportLedgerRecords,
   exportLedgerTemplate,
@@ -42,35 +55,59 @@ import {
   EmptyState,
   EntryCard,
   SectionTitle,
-  AmountText,
-  CategoryChip,
-  WOOD_BG,
-  WOOD_SHADOW,
   TEXT_MAIN,
   TEXT_MUTED,
   EXPENSE_COLOR,
   INCOME_COLOR,
+  PRIMARY,
+  PRIMARY_DEEP,
+  PRIMARY_SOFT,
+  BORDER,
+  SURFACE,
 } from '@/components/ledger-ui';
+import { RADIUS, SHADOW, LIGHT_THEME } from '@/utils/theme';
 import RecordModal from './RecordModal';
 
-const woodLight = require('@/assets/wood-light.jpeg');
+/** 一级分组 emoji（原木奶油风分类图标） */
+const GROUP_EMOJI: Record<string, string> = {
+  clothing: '👕',
+  food: '🍜',
+  housing: '🏠',
+  transport: '🚌',
+  other: '📦',
+  income: '💰',
+};
 
-/** 当日账目行 */
+const emojiOfCategory = (category?: LedgerCategory, type?: string): string => {
+  if (category?.group && GROUP_EMOJI[category.group]) return GROUP_EMOJI[category.group];
+  if (type === 'income') return GROUP_EMOJI.income;
+  return GROUP_EMOJI.other;
+};
+
+const greetingText = (): string => {
+  const h = dayjs().hour();
+  if (h >= 5 && h < 11) return '早上好';
+  if (h >= 11 && h < 14) return '中午好';
+  if (h >= 14 && h < 18) return '下午好';
+  return '晚上好';
+};
+
+/** 当日账目行：emoji 分类图标 + 名称 + 时间 + 金额 */
 const RecordRow: React.FC<{
   record: LedgerRecord;
-  category: LedgerCategory;
+  category?: LedgerCategory;
   onPress: () => void;
 }> = ({ record, category, onPress }) => (
   <PressableScale style={styles.recordRow} onPress={onPress}>
-    <CategoryChip icon={category.icon} color={category.color} size={42} />
+    <View style={styles.recordEmojiWrap}>
+      <Text style={styles.recordEmoji}>{emojiOfCategory(category, record.type)}</Text>
+    </View>
     <View style={styles.recordInfo}>
       <Text style={styles.recordName} numberOfLines={1}>
         {record.categoryName}
       </Text>
       <Text style={styles.recordMeta} numberOfLines={1}>
-        {record.note
-          ? record.note
-          : dayjs(record.createdAt).format('HH:mm')}
+        {record.note ? record.note : dayjs(record.createdAt).format('HH:mm')}
       </Text>
     </View>
     <Text
@@ -81,22 +118,8 @@ const RecordRow: React.FC<{
     >
       {record.type === 'expense' ? '-' : '+'}¥{formatMoney(record.amount)}
     </Text>
-    <Feather name="chevron-right" size={16} color="#D5CBBE" />
+    <Feather name="chevron-right" size={16} color="#d8cbb8" />
   </PressableScale>
-);
-
-/** 今日汇总卡内部三列 */
-const SummaryCell: React.FC<{
-  label: string;
-  value: React.ReactNode;
-  color: string;
-}> = ({ label, value, color }) => (
-  <View style={styles.summaryCell}>
-    <Text style={styles.summaryLabel}>{label}</Text>
-    <Text style={[styles.summaryValue, { color }]} numberOfLines={1}>
-      {value}
-    </Text>
-  </View>
 );
 
 export default function LedgerHomeScreen() {
@@ -107,9 +130,9 @@ export default function LedgerHomeScreen() {
   const [records, setRecords] = useState<LedgerRecord[]>([]);
   const [customCategories, setCustomCategories] = useState<LedgerCustomCategory[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [budget, setBudget] = useState(3000);
   const [modalVisible, setModalVisible] = useState(false);
   const [editing, setEditing] = useState<LedgerRecord | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [exportSheetVisible, setExportSheetVisible] = useState(false);
   const [importPending, setImportPending] = useState<{
     file: PickedLedgerFile;
@@ -124,16 +147,25 @@ export default function LedgerHomeScreen() {
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
   const todaySummary: PeriodSummary = sumPeriod(todayRecords);
 
+  // 本月汇总（本月结余 + 预算进度）
+  const monthKey = dayjs().format('YYYY-MM');
+  const monthRangeValue = monthRange(monthKey);
+  const monthRecords = recordsInRange(records, monthRangeValue.start, monthRangeValue.end);
+  const monthSummary: PeriodSummary = sumPeriod(monthRecords);
+  const budgetUsedPct = budget > 0 ? Math.round((monthSummary.expense / budget) * 1000) / 10 : 0;
+  const overBudget = budget > 0 && monthSummary.expense > budget;
+
   const load = useCallback(async () => {
-    const [all, custom, recent] = await Promise.all([
+    const [all, custom, recent, budgetValue] = await Promise.all([
       ledger.getAll(),
       ledgerCustomCategories.getAll(),
       ledgerRecent.get(),
+      ledgerBudget.get(),
     ]);
     setRecords(all);
     setCustomCategories(custom);
     setRecentIds(recent);
-    setLoaded(true);
+    setBudget(budgetValue);
   }, []);
 
   useFocusEffect(
@@ -298,6 +330,7 @@ export default function LedgerHomeScreen() {
         setBusy(false);
       }
     };
+
     if (mode === 'overwrite' && Platform.OS !== 'web') {
       Alert.alert('覆盖导入', '将清空现有全部账单并写入导入的记录，确定继续吗？', [
         { text: '取消', style: 'cancel' },
@@ -308,138 +341,166 @@ export default function LedgerHomeScreen() {
     }
   };
 
+  const monthBalance = monthSummary.balance;
+
   return (
     <View style={styles.container}>
-      <ImageBackground
-        source={woodLight}
-        style={StyleSheet.absoluteFill as any}
-        imageStyle={{ opacity: 0.9 }}
-        resizeMode="cover"
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{
+          paddingTop: insets.top + 16,
+          paddingBottom: insets.bottom + 110,
+        }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.veil}>
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={{
-              paddingTop: insets.top + 14,
-              paddingBottom: insets.bottom + 96,
-            }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
+        <View style={styles.contentMax}>
+          {/* 顶部问候 */}
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.greeting}>{greetingText()}</Text>
+              <Text style={styles.subtitle}>{dayjs().format('YYYY年M月D日')}</Text>
+            </View>
+            <IconButton
+              icon={isEyeCare ? 'sun' : 'moon'}
+              onPress={toggle}
+              active={isEyeCare}
+              color={isEyeCare ? PRIMARY_DEEP : TEXT_MUTED}
+            />
+          </View>
+
+          {/* 汇总卡：原木棕渐变 + 白字 */}
+          <LinearGradient
+            colors={['#c9945f', '#a5713f']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.summaryCard}
           >
-            {/* 头部 */}
-            <View style={styles.header}>
-              <View>
-                <Text style={styles.title}>记账</Text>
-                <Text style={styles.subtitle}>{dayjs().format('YYYY年MM月DD日')}</Text>
+            <View style={styles.summaryTop}>
+              <View style={styles.summaryCell}>
+                <Text style={styles.summaryLabel}>今日支出</Text>
+                <Text style={styles.summaryValue} numberOfLines={1}>
+                  ¥{formatMoney(todaySummary.expense)}
+                </Text>
               </View>
-              <PressableScale
-                style={[styles.eyeCareButton, isEyeCare && styles.eyeCareButtonActive]}
-                onPress={toggle}
-              >
-                <Feather
-                  name={isEyeCare ? 'sun' : 'moon'}
-                  size={20}
-                  color={isEyeCare ? '#8A5A10' : '#A58A5E'}
-                />
-              </PressableScale>
-            </View>
-
-            {/* 今日汇总 */}
-            <Card style={styles.summaryCard}>
-              <View style={styles.summaryRow}>
-                <SummaryCell
-                  label="今日收入"
-                  value={`¥${formatMoney(todaySummary.income)}`}
-                  color={INCOME_COLOR}
-                />
-                <View style={styles.summaryDivider} />
-                <SummaryCell
-                  label="今日支出"
-                  value={`¥${formatMoney(todaySummary.expense)}`}
-                  color={EXPENSE_COLOR}
-                />
-                <View style={styles.summaryDivider} />
-                <SummaryCell
-                  label="今日结余"
-                  value={todaySummary.balance >= 0 ? `¥${formatMoney(todaySummary.balance)}` : `-¥${formatMoney(Math.abs(todaySummary.balance))}`}
-                  color={todaySummary.balance >= 0 ? TEXT_MAIN : EXPENSE_COLOR}
-                />
+              <View style={styles.summaryCellDivider} />
+              <View style={styles.summaryCell}>
+                <Text style={styles.summaryLabel}>今日收入</Text>
+                <Text style={styles.summaryValue} numberOfLines={1}>
+                  ¥{formatMoney(todaySummary.income)}
+                </Text>
               </View>
-              <PressableScale style={styles.addBtn} onPress={openCreate}>
-                <Feather name="plus" size={20} color="#FFFFFF" />
-                <Text style={styles.addBtnText}>记一笔</Text>
-              </PressableScale>
-            </Card>
-
-            {/* 数据分析入口 */}
-            <SectionTitle>数据分析</SectionTitle>
-            <View style={styles.entryGrid}>
-              <EntryCard icon="pie-chart" label="分类统计" accent="#D9824B" onPress={() => router.push('/ledger-stats')} />
-              <EntryCard icon="calendar" label="月度分析" accent="#7EA68D" onPress={() => router.push('/ledger-monthly')} />
-              <EntryCard icon="clipboard" label="月度汇总" accent="#6FA3B8" onPress={() => router.push('/ledger-month-summary')} />
-              <EntryCard icon="layers" label="季度汇总" accent="#9E8BB5" onPress={() => router.push('/ledger-quarterly')} />
-              <EntryCard icon="bar-chart-2" label="年度汇总" accent="#C98E6B" onPress={() => router.push('/ledger-annual')} />
-              <EntryCard icon="tag" label="分类管理" accent="#B08FAE" onPress={() => router.push('/ledger-categories')} />
             </View>
 
-            {/* 数据管理入口 */}
-            <SectionTitle>数据管理</SectionTitle>
-            <View style={styles.entryGrid}>
-              <EntryCard
-                icon="download"
-                label="导出账单"
-                accent="#6E9E71"
-                onPress={() => setExportSheetVisible(true)}
-              />
-              <EntryCard
-                icon="upload"
-                label="导入账单"
-                accent="#D4A574"
-                onPress={handlePickImportFile}
-              />
-            </View>
+            <View style={styles.summaryHr} />
 
-            {/* 今日账目 */}
-            <SectionTitle right={
+            <View style={styles.summaryBottom}>
+              <Text style={styles.balanceLabel}>本月结余</Text>
+              <Text style={styles.balanceValue} numberOfLines={1}>
+                {monthBalance < 0 ? '-¥' : '¥'}
+                {formatMoney(Math.abs(monthBalance))}
+              </Text>
+            </View>
+          </LinearGradient>
+
+          {/* 醒目「＋记一笔」 */}
+          <PressableScale style={styles.addBtn} onPress={openCreate}>
+            <View style={styles.addBtnIcon}>
+              <Feather name="plus" size={20} color={PRIMARY_DEEP} />
+            </View>
+            <Text style={styles.addBtnText}>记一笔</Text>
+            <Feather name="chevron-right" size={18} color={PRIMARY_DEEP} />
+          </PressableScale>
+
+          {/* 本月预算进度 */}
+          <CreamCard style={styles.budgetCard}>
+            <View style={styles.budgetHead}>
+              <Text style={styles.budgetTitle}>本月预算</Text>
+              <Text style={[styles.budgetPct, overBudget && { color: LIGHT_THEME.danger }]}>
+                {budgetUsedPct}%
+              </Text>
+            </View>
+            <ProgressBar
+              percent={Math.min(budgetUsedPct, 100)}
+              color={overBudget ? LIGHT_THEME.danger : PRIMARY}
+              style={{ marginVertical: 12 }}
+            />
+            <View style={styles.budgetFoot}>
+              <Text style={styles.budgetFootText}>已用 ¥{formatMoney(monthSummary.expense)}</Text>
+              <Text style={styles.budgetFootText}>预算 ¥{formatMoney(budget)}</Text>
+            </View>
+            {overBudget ? (
+              <Text style={styles.budgetWarn}>
+                已超出预算 ¥{formatMoney(monthSummary.expense - budget)}
+              </Text>
+            ) : null}
+          </CreamCard>
+
+          {/* 今日账目 */}
+          <SectionTitle
+            right={
               todayRecords.length > 0 ? (
                 <Text style={styles.countText}>{todayRecords.length} 笔</Text>
               ) : undefined
-            }>
-              今日账目
-            </SectionTitle>
-            {todayRecords.length === 0 ? (
-              <Card>
-                <EmptyState
-                  icon="wallet"
-                  text="今天还没有账目"
-                  hint="点击上方「记一笔」开始记录"
-                />
-              </Card>
-            ) : (
-              <Card padding={8}>
-                {todayRecords.map((record, idx) => (
-                  <View key={record.id}>
-                    {idx > 0 && <View style={styles.rowDivider} />}
-                    <RecordRow
-                      record={record}
-                      category={getCategoryById(categories, record.categoryId)}
-                      onPress={() => openEdit(record)}
-                    />
-                  </View>
-                ))}
-              </Card>
-            )}
+            }
+          >
+            今日账目
+          </SectionTitle>
+          {todayRecords.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon="wallet"
+                text="今天还没有账目"
+                hint="点击上方「记一笔」开始记录"
+              />
+            </Card>
+          ) : (
+            <Card padding={6}>
+              {todayRecords.map((record, idx) => (
+                <View key={record.id}>
+                  {idx > 0 && <View style={styles.rowDivider} />}
+                  <RecordRow
+                    record={record}
+                    category={getCategoryById(categories, record.categoryId)}
+                    onPress={() => openEdit(record)}
+                  />
+                </View>
+              ))}
+            </Card>
+          )}
 
-            {/* 悬浮新增按钮 */}
-            <PressableScale
-              style={[styles.fab, { bottom: insets.bottom + 24 }]}
-              onPress={openCreate}
-            >
-              <Feather name="plus" size={28} color="#FFFFFF" />
-            </PressableScale>
-          </ScrollView>
+          {/* 数据分析入口（原有入口保持不变） */}
+          <SectionTitle>数据分析</SectionTitle>
+          <View style={styles.entryGrid}>
+            <EntryCard icon="pie-chart" label="分类统计" accent={PRIMARY} onPress={() => router.push('/ledger-stats')} />
+            <EntryCard icon="calendar" label="月度分析" accent="#8a5a35" onPress={() => router.push('/ledger-monthly')} />
+            <EntryCard icon="clipboard" label="月度汇总" accent="#a5713f" onPress={() => router.push('/ledger-month-summary')} />
+            <EntryCard icon="layers" label="季度汇总" accent="#c9945f" onPress={() => router.push('/ledger-quarterly')} />
+            <EntryCard icon="bar-chart-2" label="年度汇总" accent="#e8a05c" onPress={() => router.push('/ledger-annual')} />
+            <EntryCard icon="tag" label="分类管理" accent="#b07b4f" onPress={() => router.push('/ledger-categories')} />
+          </View>
+
+          {/* 数据管理入口（原有入口保持不变） */}
+          <SectionTitle>数据管理</SectionTitle>
+          <View style={styles.entryGrid}>
+            <EntryCard
+              icon="download"
+              label="导出账单"
+              accent="#7b9e6b"
+              onPress={() => setExportSheetVisible(true)}
+            />
+            <EntryCard
+              icon="upload"
+              label="导入账单"
+              accent="#c9945f"
+              onPress={handlePickImportFile}
+            />
+          </View>
         </View>
-      </ImageBackground>
+      </ScrollView>
+
+      {/* 底部 Tab：首页 / 统计 / 我的 */}
+      <BottomNav active="home" />
 
       <RecordModal
         visible={modalVisible}
@@ -450,6 +511,7 @@ export default function LedgerHomeScreen() {
         onSave={handleSave}
         onDelete={Platform.OS === 'web' ? undefined : handleDelete}
       />
+
       {/* 导出格式选择 */}
       <Modal
         visible={exportSheetVisible}
@@ -463,13 +525,14 @@ export default function LedgerHomeScreen() {
           onPress={() => setExportSheetVisible(false)}
         >
           <TouchableOpacity style={styles.sheetCard} activeOpacity={1} onPress={() => {}}>
+            <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>导出账单</Text>
             <Text style={styles.sheetSubtitle}>
               选择导出格式，导出后可分享到微信、网盘或保存到手机/电脑
             </Text>
             <TouchableOpacity style={styles.sheetOption} onPress={() => handleExportLedger('xlsx')}>
-              <View style={[styles.sheetIcon, { backgroundColor: 'rgba(110,158,113,0.12)' }]}>
-                <Feather name="grid" size={20} color="#6E9E71" />
+              <View style={styles.sheetIcon}>
+                <Feather name="grid" size={19} color={PRIMARY_DEEP} />
               </View>
               <View style={styles.sheetOptionText}>
                 <Text style={styles.sheetOptionTitle}>Excel 表格（.xlsx）</Text>
@@ -477,8 +540,8 @@ export default function LedgerHomeScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={styles.sheetOption} onPress={() => handleExportLedger('csv')}>
-              <View style={[styles.sheetIcon, { backgroundColor: 'rgba(111,163,184,0.14)' }]}>
-                <Feather name="file-text" size={20} color="#6FA3B8" />
+              <View style={styles.sheetIcon}>
+                <Feather name="file-text" size={19} color={PRIMARY_DEEP} />
               </View>
               <View style={styles.sheetOptionText}>
                 <Text style={styles.sheetOptionTitle}>CSV 表格（.csv）</Text>
@@ -486,8 +549,8 @@ export default function LedgerHomeScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={styles.sheetOption} onPress={() => handleExportLedger('txt')}>
-              <View style={[styles.sheetIcon, { backgroundColor: 'rgba(212,165,116,0.16)' }]}>
-                <Feather name="align-left" size={20} color="#C08A4E" />
+              <View style={styles.sheetIcon}>
+                <Feather name="align-left" size={19} color={PRIMARY_DEEP} />
               </View>
               <View style={styles.sheetOptionText}>
                 <Text style={styles.sheetOptionTitle}>纯文本（.txt）</Text>
@@ -495,8 +558,8 @@ export default function LedgerHomeScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={styles.sheetOption} onPress={() => handleExportLedger('docx')}>
-              <View style={[styles.sheetIcon, { backgroundColor: 'rgba(158,139,181,0.16)' }]}>
-                <Feather name="file" size={20} color="#9E8BB5" />
+              <View style={styles.sheetIcon}>
+                <Feather name="file" size={19} color={PRIMARY_DEEP} />
               </View>
               <View style={styles.sheetOptionText}>
                 <Text style={styles.sheetOptionTitle}>Word 文档（.docx）</Text>
@@ -526,6 +589,7 @@ export default function LedgerHomeScreen() {
       >
         <View style={styles.sheetBackdrop}>
           <View style={styles.sheetCard}>
+            <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>导入账单</Text>
             {importPending && (
               <ScrollView
@@ -628,211 +692,205 @@ export default function LedgerHomeScreen() {
           </View>
         </View>
       </Modal>
+
       <EyeCareOverlay />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: WOOD_BG },
-  veil: { flex: 1, backgroundColor: 'rgba(255,250,240,0.30)' },
+  container: { flex: 1, backgroundColor: LIGHT_THEME.background },
   scroll: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingBottom: 14,
+  contentMax: { width: '100%', maxWidth: 448, alignSelf: 'center', paddingHorizontal: 20 },
+
+  /* 头部 */
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
+  greeting: { fontSize: 24, fontWeight: '800', color: TEXT_MAIN, letterSpacing: 0.3 },
+  subtitle: { fontSize: 13, color: TEXT_MUTED, marginTop: 4 },
+
+  /* 汇总卡 */
+  summaryCard: {
+    borderRadius: RADIUS.lg,
+    padding: 20,
+    ...SHADOW.float,
   },
-  title: { fontSize: 28, fontWeight: '800', color: TEXT_MAIN, letterSpacing: 0.5 },
-  subtitle: { fontSize: 14, color: TEXT_MUTED, marginTop: 4 },
-  eyeCareButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: WOOD_SHADOW,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 3,
+  summaryTop: { flexDirection: 'row', alignItems: 'center' },
+  summaryCell: { flex: 1 },
+  summaryCellDivider: {
+    width: 1,
+    height: 34,
+    backgroundColor: 'rgba(255,253,248,0.28)',
+    marginHorizontal: 12,
   },
-  eyeCareButtonActive: {
-    backgroundColor: '#F5DFA8',
-    borderWidth: 1,
-    borderColor: '#E8C06A',
+  summaryLabel: { fontSize: 12, color: 'rgba(255,253,248,0.85)', marginBottom: 6 },
+  summaryValue: { fontSize: 22, fontWeight: '800', color: '#fffdf8', fontVariant: ['tabular-nums'] },
+  summaryHr: { height: 1, backgroundColor: 'rgba(255,253,248,0.22)', marginVertical: 16 },
+  summaryBottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  balanceLabel: { fontSize: 13, color: 'rgba(255,253,248,0.88)' },
+  balanceValue: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#fffdf8',
+    fontVariant: ['tabular-nums'],
   },
-  summaryCard: { marginHorizontal: 24, marginBottom: 18 },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  summaryCell: { flex: 1, alignItems: 'center' },
-  summaryLabel: { fontSize: 13, color: TEXT_MUTED, marginBottom: 6 },
-  summaryValue: { fontSize: 18, fontWeight: '800' },
-  summaryDivider: { width: 1, height: 34, backgroundColor: '#EFE7DA' },
+
+  /* 记一笔 */
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+    backgroundColor: PRIMARY_SOFT,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: '#e7d5bd',
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    marginTop: 16,
+  },
+  addBtnIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#fffdf8',
+    alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#D4A574',
-    borderRadius: 14,
-    paddingVertical: 13,
-    gap: 8,
-    shadowColor: WOOD_SHADOW,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
   },
-  addBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  entryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
+  addBtnText: { flex: 1, fontSize: 17, fontWeight: '800', color: PRIMARY_DEEP },
+
+  /* 预算卡 */
+  budgetCard: { marginTop: 16, padding: 18 },
+  budgetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  budgetTitle: { fontSize: 15, fontWeight: '700', color: TEXT_MAIN },
+  budgetPct: { fontSize: 15, fontWeight: '800', color: PRIMARY },
+  budgetFoot: { flexDirection: 'row', justifyContent: 'space-between' },
+  budgetFootText: { fontSize: 12, color: TEXT_MUTED },
+  budgetWarn: { fontSize: 12, color: LIGHT_THEME.danger, marginTop: 8 },
+
+  /* 账目列表 */
   countText: { fontSize: 13, color: TEXT_MUTED },
   recordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
     gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.sm,
   },
+  recordEmojiWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: PRIMARY_SOFT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recordEmoji: { fontSize: 20 },
   recordInfo: { flex: 1 },
   recordName: { fontSize: 15, fontWeight: '600', color: TEXT_MAIN },
   recordMeta: { fontSize: 12, color: TEXT_MUTED, marginTop: 3 },
-  recordAmount: { fontSize: 16, fontWeight: '700' },
-  rowDivider: { height: 1, backgroundColor: '#F3EDE3', marginHorizontal: 12 },
-  fab: {
-    position: 'absolute',
-    right: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#D4A574',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: WOOD_SHADOW,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 6,
-  },
+  recordAmount: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rowDivider: { height: 1, backgroundColor: BORDER, marginLeft: 64 },
+
+  /* 入口网格 */
+  entryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+
+  /* 底部弹层 */
   sheetBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(40,28,16,0.45)',
+    backgroundColor: 'rgba(62, 46, 32, 0.35)',
     justifyContent: 'flex-end',
   },
   sheetCard: {
-    backgroundColor: '#FFFCF7',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    backgroundColor: SURFACE,
+    borderTopLeftRadius: RADIUS.lg,
+    borderTopRightRadius: RADIUS.lg,
+    padding: 20,
     paddingBottom: 24,
+    maxWidth: 488,
+    width: '100%',
+    alignSelf: 'center',
     maxHeight: '88%',
   },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: TEXT_MAIN },
-  sheetSubtitle: { fontSize: 13, color: TEXT_MUTED, marginTop: 6, marginBottom: 14 },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: BORDER,
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: TEXT_MAIN, marginBottom: 6 },
+  sheetSubtitle: { fontSize: 13, color: TEXT_MUTED, lineHeight: 20, marginBottom: 14 },
   sheetOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#F0E8DC',
     gap: 12,
+    paddingVertical: 12,
   },
   sheetIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
+    backgroundColor: PRIMARY_SOFT,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sheetOptionText: { flex: 1 },
   sheetOptionTitle: { fontSize: 15, fontWeight: '700', color: TEXT_MAIN },
   sheetOptionDesc: { fontSize: 12, color: TEXT_MUTED, marginTop: 2 },
-  sheetCancel: { marginTop: 6, alignItems: 'center', paddingVertical: 12 },
-  sheetCancelText: { fontSize: 15, color: TEXT_MUTED, fontWeight: '600' },
-  templateLink: {
-    flexDirection: 'row',
+  templateLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12 },
+  templateLinkText: { fontSize: 12, color: TEXT_MUTED, flex: 1 },
+  sheetCancel: {
+    height: 48,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: BORDER,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
+    marginTop: 8,
   },
-  templateLinkText: { fontSize: 13, color: TEXT_MUTED },
-  importMapped: {
-    fontSize: 12,
-    color: '#5F7A5F',
-    backgroundColor: '#F1F6F0',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  importScroll: { maxHeight: 340 },
+  sheetCancelText: { fontSize: 15, fontWeight: '700', color: TEXT_MUTED },
+
+  /* 导入确认 */
+  importScroll: { maxHeight: 420 },
+  importMapped: { fontSize: 12, color: TEXT_MUTED, marginBottom: 10 },
   importSummary: {
-    backgroundColor: '#F7F1E6',
-    borderRadius: 14,
-    padding: 12,
+    backgroundColor: LIGHT_THEME.surfaceElevated,
+    borderRadius: RADIUS.sm,
+    padding: 14,
     marginBottom: 14,
-    gap: 4,
   },
   importSummaryMain: { fontSize: 15, fontWeight: '700', color: TEXT_MAIN },
-  importSummarySub: { fontSize: 12, color: TEXT_MUTED },
-  importSummaryWarn: { fontSize: 12, color: '#B4532E', fontWeight: '600' },
-  importLabel: { fontSize: 13, fontWeight: '700', color: TEXT_MAIN, marginBottom: 8 },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 14,
-  },
+  importSummarySub: { fontSize: 12, color: TEXT_MUTED, marginTop: 4 },
+  importSummaryWarn: { fontSize: 12, color: LIGHT_THEME.warning, marginTop: 4 },
+  importLabel: { fontSize: 13, fontWeight: '700', color: TEXT_MAIN, marginTop: 10, marginBottom: 8 },
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
+    borderRadius: 999,
+    backgroundColor: PRIMARY_SOFT,
   },
-  chipText: { fontSize: 12, color: TEXT_MAIN },
+  chipText: { fontSize: 12, color: PRIMARY_DEEP, fontWeight: '600' },
   previewBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#F0E8DC',
-    paddingHorizontal: 12,
-    marginBottom: 4,
+    backgroundColor: LIGHT_THEME.surfaceElevated,
+    borderRadius: RADIUS.sm,
+    padding: 12,
   },
-  previewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 9,
-    gap: 8,
-  },
-  previewRowBorder: { borderTopWidth: 1, borderTopColor: '#F3EDE3' },
-  previewDate: { fontSize: 12, color: TEXT_MUTED, width: 84 },
-  previewCat: { flex: 1, fontSize: 13, color: TEXT_MAIN },
-  previewAmount: { fontSize: 13, fontWeight: '700' },
+  previewRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 8 },
+  previewRowBorder: { borderTopWidth: 1, borderTopColor: BORDER },
+  previewDate: { fontSize: 12, color: TEXT_MUTED, width: 76 },
+  previewCat: { flex: 1, fontSize: 12, color: TEXT_MAIN },
+  previewAmount: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   importBtn: {
-    backgroundColor: '#D4A574',
-    borderRadius: 14,
-    paddingVertical: 13,
+    height: 50,
+    borderRadius: RADIUS.sm,
+    backgroundColor: PRIMARY,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 12,
   },
-  importBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  importBtnDanger: { backgroundColor: '#F7E7E0', marginTop: 8 },
-  importBtnDangerText: { color: '#B4532E' },
+  importBtnText: { fontSize: 15, fontWeight: '700', color: '#fffdf8' },
+  importBtnDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: LIGHT_THEME.danger },
+  importBtnDangerText: { color: LIGHT_THEME.danger },
 });

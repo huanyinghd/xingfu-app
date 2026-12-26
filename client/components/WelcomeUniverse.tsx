@@ -25,7 +25,7 @@ const AnimatedView = Animated.View;
 
 type Dot = { x: number; y: number; r: number; o: number };
 
-const PARTICLE_COLORS = ['#7FE9FF', '#9FB8FF', '#C7A7FF', '#FFFFFF', '#6EE7F9', '#B7C9FF'];
+const PARTICLE_COLORS = ['#7FE9FF', '#9FB8FF', '#C7A7FF', '#fffdf8', '#6EE7F9', '#B7C9FF'];
 
 const MARK_SIZE = 300;
 const MARK_CENTER = MARK_SIZE / 2;
@@ -178,7 +178,7 @@ export function WelcomeUniverse({ onFinish }: WelcomeUniverseProps) {
             cx={star.x}
             cy={star.y}
             r={star.r}
-            fill="#FFFFFF"
+            fill="#fffdf8"
             fillOpacity={star.o}
           />
         ))}

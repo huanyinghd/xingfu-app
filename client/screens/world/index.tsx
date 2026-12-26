@@ -47,7 +47,7 @@ const RECIPES: Recipe[] = [
 ];
 
 const colorOf = (k: Kind) =>
-  k === 'fence' ? '#8B6914' : k === 'flower' ? '#FF69B4' : '#228B22';
+  k === 'fence' ? '#8a5a35' : k === 'flower' ? '#FF69B4' : '#228B22';
 const emojiOf = (k: Kind) =>
   k === 'fence' ? '🏗️' : k === 'flower' ? '🌸' : '🌳';
 const nameOf = (k: Kind) =>
@@ -232,7 +232,7 @@ export default function WorldScreen() {
         style={[styles.backBtn, { top: insets.top + 10 }]}
         onPress={() => router.back()}
       >
-        <Feather name="arrow-left" size={24} color="#5D4E37" />
+        <Feather name="arrow-left" size={24} color="#3e2e20" />
       </TouchableOpacity>
 
       {/* 背包 */}
@@ -311,7 +311,7 @@ export default function WorldScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>背包</Text>
               <TouchableOpacity onPress={() => setShowBag(false)}>
-                <Feather name="x" size={24} color="#5D4E37" />
+                <Feather name="x" size={24} color="#3e2e20" />
               </TouchableOpacity>
             </View>
             <View style={styles.woodRow}>
@@ -358,7 +358,7 @@ export default function WorldScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>合成</Text>
               <TouchableOpacity onPress={() => setShowCraft(false)}>
-                <Feather name="x" size={24} color="#5D4E37" />
+                <Feather name="x" size={24} color="#3e2e20" />
               </TouchableOpacity>
             </View>
             <View style={styles.woodRow}>
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
   },
   bagIcon: { fontSize: 20 },
-  bagCount: { marginLeft: 5, fontSize: 14, fontWeight: 'bold', color: '#5D4E37' },
+  bagCount: { marginLeft: 5, fontSize: 14, fontWeight: 'bold', color: '#3e2e20' },
 
   // 放置提示
   tipBar: {
@@ -422,8 +422,8 @@ const styles = StyleSheet.create({
     padding: 15, borderRadius: 10,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
-  tipText: { fontSize: 14, color: '#5D4E37' },
-  tipCancel: { fontSize: 14, color: '#8B6914' },
+  tipText: { fontSize: 14, color: '#3e2e20' },
+  tipCancel: { fontSize: 14, color: '#8a5a35' },
 
   // 画布
   canvas: { flex: 1 },
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   // 删除按钮
   delBtn: {
     position: 'absolute', top: -28, left: 0,
-    backgroundColor: '#FF4444', paddingHorizontal: 8, paddingVertical: 4,
+    backgroundColor: '#c96f5b', paddingHorizontal: 8, paddingVertical: 4,
     borderRadius: 4, zIndex: 10,
   },
   delText: { color: '#fff', fontSize: 10 },
@@ -453,11 +453,11 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   menuBtn: {
-    backgroundColor: '#8B6914', paddingHorizontal: 8, paddingVertical: 4,
+    backgroundColor: '#8a5a35', paddingHorizontal: 8, paddingVertical: 4,
     borderRadius: 4,
   },
   menuBtnDanger: {
-    backgroundColor: '#FF4444',
+    backgroundColor: '#c96f5b',
   },
   menuText: { color: '#fff', fontSize: 10 },
 
@@ -467,14 +467,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
   },
   modalBox: {
-    width: '85%', backgroundColor: '#FAF5EF',
+    width: '85%', backgroundColor: '#fbf6ee',
     borderRadius: 20, padding: 20, maxHeight: '70%',
   },
   modalHeader: {
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', marginBottom: 15,
   },
-  modalTitle: { fontSize: 20, fontWeight: 'bold', color: '#5D4E37' },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', color: '#3e2e20' },
 
   // 木头显示
   woodRow: {
@@ -482,23 +482,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF', padding: 15, borderRadius: 10, marginBottom: 15,
   },
   woodIcon: { fontSize: 24 },
-  woodLabel: { marginLeft: 10, fontSize: 16, fontWeight: 'bold', color: '#5D4E37' },
+  woodLabel: { marginLeft: 10, fontSize: 16, fontWeight: 'bold', color: '#3e2e20' },
 
   // 背包列表
   bagList: { maxHeight: 200 },
-  emptyText: { textAlign: 'center', color: '#8B7355', padding: 20 },
+  emptyText: { textAlign: 'center', color: '#b07b4f', padding: 20 },
   bagItem: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#FFF', padding: 12, borderRadius: 10, marginBottom: 10,
   },
   bagPreview: { width: 30, height: 30, borderRadius: 4 },
-  bagName: { flex: 1, marginLeft: 10, fontSize: 14, color: '#5D4E37' },
-  bagPlaceBtn: { backgroundColor: '#8B6914', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  bagName: { flex: 1, marginLeft: 10, fontSize: 14, color: '#3e2e20' },
+  bagPlaceBtn: { backgroundColor: '#8a5a35', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
   bagPlaceText: { color: '#fff', fontSize: 12 },
 
   // 合成按钮
   craftBtn: {
-    backgroundColor: '#8FB996', padding: 15,
+    backgroundColor: '#7b9e6b', padding: 15,
     borderRadius: 10, alignItems: 'center', marginTop: 10,
   },
   craftBtnText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
@@ -511,9 +511,9 @@ const styles = StyleSheet.create({
   },
   recipeEmoji: { fontSize: 24 },
   recipeInfo: { flex: 1, marginLeft: 10 },
-  recipeName: { fontSize: 14, fontWeight: 'bold', color: '#5D4E37' },
-  recipeCost: { fontSize: 12, color: '#8B7355', marginTop: 2 },
-  recipeCraftBtn: { backgroundColor: '#8B6914', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  recipeName: { fontSize: 14, fontWeight: 'bold', color: '#3e2e20' },
+  recipeCost: { fontSize: 12, color: '#b07b4f', marginTop: 2 },
+  recipeCraftBtn: { backgroundColor: '#8a5a35', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
   recipeCraftBtnDisabled: { backgroundColor: '#ccc' },
   recipeCraftText: { color: '#fff', fontSize: 12 },
 });

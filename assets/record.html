@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>记一笔 · 星海之岛</title>
+    <link rel="stylesheet" href="./theme.css" />
+  </head>
+  <body class="mobile-shell has-footer" data-page-id="record">
+    <a class="skip-link" href="#main-content">跳转到主要内容</a>
+    <header class="app-header">
+      <a class="app-header__back" href="./home.html" aria-label="返回生活账本">←</a>
+      <h1 class="app-header__title">记一笔</h1>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <div class="segmented" id="record-type" role="group" aria-label="收支类型" data-anchor-id="record.type">
+        <button class="segmented__btn" type="button" aria-pressed="true">支出</button>
+        <button class="segmented__btn" type="button" aria-pressed="false">收入</button>
+      </div>
+
+      <section class="section" data-anchor-id="record.amount" aria-labelledby="amount-title">
+        <h2 class="section__title" id="amount-title">金额</h2>
+        <div class="amount-input">
+          <span class="amount-input__currency" aria-hidden="true">¥</span>
+          <input class="amount-input__field" id="record-amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-labelledby="amount-title" />
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="record.categories" aria-labelledby="cat-title">
+        <h2 class="section__title" id="cat-title">选择分类</h2>
+        <div class="category-grid" id="record-categories" role="group" aria-label="记账分类" data-state="default">
+          <button class="category" type="button" aria-pressed="true">
+            <span class="category__icon" aria-hidden="true">🍜</span>
+            <span class="category__label">餐饮</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">🛒</span>
+            <span class="category__label">购物</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">🚌</span>
+            <span class="category__label">交通</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">🏠</span>
+            <span class="category__label">居住</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">🎮</span>
+            <span class="category__label">娱乐</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">💊</span>
+            <span class="category__label">医疗</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">📚</span>
+            <span class="category__label">学习</span>
+          </button>
+          <button class="category" type="button" aria-pressed="false">
+            <span class="category__icon" aria-hidden="true">📦</span>
+            <span class="category__label">其他</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="record.note">
+        <div class="field">
+          <label class="field__label" for="record-note">备注</label>
+          <input class="input" id="record-note" type="text" placeholder="写点备注（可选）" />
+        </div>
+        <p class="date-row"><span aria-hidden="true">📅</span>今天 · 12月26日 周五</p>
+      </section>
+    </main>
+
+    <div class="record-footer">
+      <a class="btn btn-primary btn-block" href="./home.html" data-anchor-id="record.save">保存账目</a>
+    </div>
+
+    <script>
+      var recordType = document.getElementById('record-type');
+      recordType.addEventListener('click', function (event) {
+        var btn = event.target.closest('button');
+        if (!btn || !recordType.contains(btn)) return;
+        recordType.querySelectorAll('button').forEach(function (item) {
+          item.setAttribute('aria-pressed', item === btn ? 'true' : 'false');
+        });
+      });
+
+      var recordCategories = document.getElementById('record-categories');
+      recordCategories.addEventListener('click', function (event) {
+        var btn = event.target.closest('button.category');
+        if (!btn || !recordCategories.contains(btn)) return;
+        recordCategories.querySelectorAll('button.category').forEach(function (item) {
+          item.setAttribute('aria-pressed', item === btn ? 'true' : 'false');
+        });
+      });
+    </script>
+  </body>
+</html>

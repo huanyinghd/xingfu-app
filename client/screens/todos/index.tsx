@@ -57,9 +57,9 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
   const getPriorityColor = () => {
     switch (todo.priority) {
       case 'high':
-        return '#D4877A';  // 柔和红
+        return '#c96f5b';  // 柔和红
       case 'medium':
-        return '#E8B87A';  // 温暖橙
+        return '#e8a05c';  // 温暖橙
       default:
         return colors.muted;
     }
@@ -72,7 +72,7 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
           styles.todoItem,
           { 
             backgroundColor: colors.surface,
-            borderLeftColor: showPriorityBorder ? '#8FB996' : 'transparent',  // 自然绿
+            borderLeftColor: showPriorityBorder ? '#7b9e6b' : 'transparent',  // 自然绿
             borderLeftWidth: 4,
           },
         ]}
@@ -85,8 +85,8 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onToggle, onPress, onDelete }
           style={[
             styles.checkbox,
             {
-              backgroundColor: todo.completed ? '#9BBF8A' : 'transparent',
-              borderColor: todo.completed ? '#9BBF8A' : getPriorityColor(),
+              backgroundColor: todo.completed ? '#8fae7f' : 'transparent',
+              borderColor: todo.completed ? '#8fae7f' : getPriorityColor(),
             },
           ]}
           onPress={onToggle}
@@ -240,7 +240,7 @@ export default function TodoScreen() {
       <LinearGradient
         colors={isDark 
           ? ['#2C2418', '#3D3224', '#2C2418'] 
-          : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
+          : ['#fbf6ee', '#f8f1e5', '#fbf6ee']}
         style={StyleSheet.absoluteFill}
       />
 
@@ -264,7 +264,7 @@ export default function TodoScreen() {
       {/* 统计卡片 */}
       <View style={styles.statsCard}>
         <View style={[styles.statItem, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.statNumber, { color: '#9BBF8A' }]}>{completedCount}</Text>
+          <Text style={[styles.statNumber, { color: '#8fae7f' }]}>{completedCount}</Text>
           <Text style={[styles.statLabel, { color: colors.muted }]}>已完成</Text>
         </View>
         <View style={[styles.statItem, { backgroundColor: colors.surface }]}>
@@ -272,7 +272,7 @@ export default function TodoScreen() {
           <Text style={[styles.statLabel, { color: colors.muted }]}>进行中</Text>
         </View>
         <View style={[styles.statItem, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.statNumber, { color: '#D4A574' }]}>{totalCount}</Text>
+          <Text style={[styles.statNumber, { color: '#b07b4f' }]}>{totalCount}</Text>
           <Text style={[styles.statLabel, { color: colors.muted }]}>总计</Text>
         </View>
       </View>
@@ -350,7 +350,7 @@ export default function TodoScreen() {
                         styles.priorityOption,
                         {
                           backgroundColor: priority === p 
-                            ? p === 'high' ? '#D4877A' : p === 'medium' ? '#D9A05B' : '#9BBF8A'
+                            ? p === 'high' ? '#c96f5b' : p === 'medium' ? '#c9945f' : '#8fae7f'
                             : colors.surfaceElevated,
                         },
                       ]}
@@ -368,7 +368,7 @@ export default function TodoScreen() {
               </View>
 
               <TouchableOpacity
-                style={[styles.saveButton, { backgroundColor: '#9BBF8A' }]}
+                style={[styles.saveButton, { backgroundColor: '#8fae7f' }]}
                 onPress={handleSaveTodo}
               >
                 <Feather name="check" size={18} color="#FFF" />
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#9BBF8A',
+    backgroundColor: '#8fae7f',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#9BBF8A',
+    shadowColor: '#8fae7f',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 12,

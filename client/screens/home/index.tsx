@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  ImageBackground,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -17,9 +16,6 @@ import { getStreakData, getBadgeLevel } from '@/utils/streak';
 import { getRandomReward } from '@/utils/rewards';
 import { stats } from '@/utils/storage';
 import { PressableScale, SectionTitle } from '@/components/ui';
-
-// 木纹背景（固定日间浅色）
-const woodLight = require('@/assets/wood-light.jpeg');
 
 // 主功能入口卡片（笔记 / 待办 / 日历）
 const FeatureCard: React.FC<{
@@ -69,20 +65,14 @@ export default function HomeScreen() {
   );
 
   const badge = getBadgeLevel(streak);
-  const foreground = colors.foreground ?? '#4A3826';
-  const muted = colors.muted ?? '#8B7866';
+  const foreground = colors.foreground ?? '#3e2e20';
+  const muted = colors.muted ?? '#9a8674';
 
   return (
     <View style={styles.container}>
-      {/* 木纹背景（固定日间浅色） */}
-      <ImageBackground
-        source={woodLight}
-        style={StyleSheet.absoluteFill as any}
-        imageStyle={styles.woodImage}
-        resizeMode="cover"
-      >
-        {/* 轻柔奶油遮罩 */}
-        <View style={{ flex: 1, backgroundColor: 'rgba(255,250,240,0.30)' }}>
+      {/* 原木奶油底（固定日间浅色） */}
+      <View style={{ flex: 1, backgroundColor: '#fbf6ee' }}>
+        <View style={{ flex: 1 }}>
           <ScrollView
             style={styles.scrollView}
             contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 96 }}
@@ -107,7 +97,7 @@ export default function HomeScreen() {
                   <Feather
                     name={isEyeCare ? 'sun' : 'moon'}
                     size={20}
-                    color={isEyeCare ? '#8A5A10' : '#A58A5E'}
+                    color={isEyeCare ? '#8a5a35' : '#9a8674'}
                   />
                 </PressableScale>
                 {streak >= 3 && (
@@ -133,21 +123,21 @@ export default function HomeScreen() {
                   icon="edit-3"
                   label="笔记"
                   value={String(statsData.notesCount)}
-                  accent="#A9825B"
+                  accent="#a5713f"
                   onPress={() => router.push('/notes')}
                 />
                 <FeatureCard
                   icon="check-square"
                   label="待办"
                   value={`${statsData.completedTodosCount}/${statsData.todosCount}`}
-                  accent="#8FB996"
+                  accent="#7b9e6b"
                   onPress={() => router.push('/todos')}
                 />
                 <FeatureCard
                   icon="calendar"
                   label="日程"
                   value={String(dayjs().date())}
-                  accent="#B8A6D6"
+                  accent="#c9945f"
                   onPress={() => router.push('/calendar')}
                 />
               </View>
@@ -160,8 +150,8 @@ export default function HomeScreen() {
                 style={styles.inspirationCard}
                 onPress={() => router.push('/ledger')}
               >
-                <View style={[styles.inspirationIcon, { backgroundColor: '#F0B46226' }]}>
-                  <Feather name="book-open" size={24} color="#D4A574" />
+                <View style={[styles.inspirationIcon, { backgroundColor: '#f3e6d3' }]}>
+                  <Feather name="book-open" size={24} color="#b07b4f" />
                 </View>
                 <View style={styles.inspirationText}>
                   <Text style={[styles.inspirationTitle, { color: foreground }]}>每日记账</Text>
@@ -169,7 +159,7 @@ export default function HomeScreen() {
                     记下每一笔，看清收支与趋势
                   </Text>
                 </View>
-                <Feather name="arrow-right" size={22} color="#B98A45" />
+                <Feather name="arrow-right" size={22} color="#b07b4f" />
               </PressableScale>
             </View>
 
@@ -181,7 +171,7 @@ export default function HomeScreen() {
                   style={styles.worldCard}
                   onPress={() => router.push('/world')}
                 >
-                  <View style={[styles.worldIconContainer, { backgroundColor: '#8FB9961A' }]}>
+                  <View style={[styles.worldIconContainer, { backgroundColor: '#7b9e6b1A' }]}>
                     <Text style={styles.worldIcon}>🌿</Text>
                   </View>
                   <View style={styles.worldTextContainer}>
@@ -208,7 +198,7 @@ export default function HomeScreen() {
                 style={styles.inspirationCard}
                 onPress={() => router.push('/ideas')}
               >
-                <View style={[styles.inspirationIcon, { backgroundColor: '#D9A05B1F' }]}>
+                <View style={[styles.inspirationIcon, { backgroundColor: '#c9945f1F' }]}>
                   <Text style={styles.inspirationEmoji}>✨</Text>
                 </View>
                 <View style={styles.inspirationText}>
@@ -217,7 +207,7 @@ export default function HomeScreen() {
                     记录一闪而过的想法 ({statsData.ideasCount})
                   </Text>
                 </View>
-                <Feather name="arrow-right" size={22} color="#B98A45" />
+                <Feather name="arrow-right" size={22} color="#b07b4f" />
               </PressableScale>
             </View>
 
@@ -225,30 +215,29 @@ export default function HomeScreen() {
             <View style={styles.bottomToolbar}>
               <PressableScale style={styles.circleToolItem} onPress={() => router.push('/trash')}>
                 <View style={styles.circleToolIcon}>
-                  <Feather name="trash-2" size={22} color="#A89B8C" />
+                  <Feather name="trash-2" size={22} color="#9a8674" />
                 </View>
                 <Text style={[styles.circleToolLabel, { color: muted }]}>回收站</Text>
               </PressableScale>
               <PressableScale style={styles.circleToolItem} onPress={() => router.push('/lock')}>
                 <View style={styles.circleToolIcon}>
-                  <Feather name="lock" size={22} color="#8FB996" />
+                  <Feather name="lock" size={22} color="#7b9e6b" />
                 </View>
                 <Text style={[styles.circleToolLabel, { color: muted }]}>隐私锁</Text>
               </PressableScale>
             </View>
           </ScrollView>
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
 
-const WOOD_SHADOW = '#6B4A2E';
+const WOOD_SHADOW = '#b07b4f';
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3E7D5' },
+  container: { flex: 1, backgroundColor: '#fbf6ee' },
   scrollView: { flex: 1 },
-  woodImage: { opacity: 0.9 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -267,7 +256,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: WOOD_SHADOW,
@@ -277,9 +266,9 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   eyeCareButtonActive: {
-    backgroundColor: '#F5DFA8',
+    backgroundColor: '#f3e6d3',
     borderWidth: 1,
-    borderColor: '#E8C06A',
+    borderColor: '#c98a4b',
   },
   greeting: { fontSize: 26, fontWeight: '800', marginBottom: 4, letterSpacing: 0.5 },
   subtitle: { fontSize: 14 },
@@ -289,7 +278,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     shadowColor: WOOD_SHADOW,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
@@ -305,7 +294,9 @@ const styles = StyleSheet.create({
     marginVertical: 10,
     padding: 16,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
+    borderWidth: 1,
+    borderColor: '#eadcc8',
     shadowColor: WOOD_SHADOW,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.10,
@@ -332,7 +323,9 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     paddingHorizontal: 10,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
+    borderWidth: 1,
+    borderColor: '#eadcc8',
     shadowColor: WOOD_SHADOW,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.10,
@@ -350,13 +343,13 @@ const styles = StyleSheet.create({
   featureValue: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#4A3826',
+    color: '#3e2e20',
     marginBottom: 2,
   },
   featureLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#8B7866',
+    color: '#9a8674',
   },
   worldRow: {
     flexDirection: 'row',
@@ -369,7 +362,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 18,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
+    borderWidth: 1,
+    borderColor: '#eadcc8',
     shadowColor: WOOD_SHADOW,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.10,
@@ -393,7 +388,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
+    borderWidth: 1,
+    borderColor: '#eadcc8',
     paddingVertical: 12,
     gap: 6,
     shadowColor: WOOD_SHADOW,
@@ -409,7 +406,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
+    borderWidth: 1,
+    borderColor: '#eadcc8',
     shadowColor: WOOD_SHADOW,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
@@ -443,7 +442,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
+    borderWidth: 1,
+    borderColor: '#eadcc8',
     shadowColor: WOOD_SHADOW,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,

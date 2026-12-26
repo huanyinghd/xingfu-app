@@ -68,7 +68,7 @@ export default function LedgerCategoriesScreen() {
       Toast.show({ type: 'info', text1: '该分类已存在', position: 'top' });
       return;
     }
-    await ledgerCustomCategories.create({ name: trimmed, type, group: type === 'income' ? 'income' : 'other', color: type === 'income' ? '#5F9E6F' : '#C96F4E' });
+    await ledgerCustomCategories.create({ name: trimmed, type, group: type === 'income' ? 'income' : 'other', color: type === 'income' ? '#5F9E6F' : '#8a5a35' });
     setName('');
     setModalVisible(false);
     await load();
@@ -82,11 +82,11 @@ export default function LedgerCategoriesScreen() {
   };
 
   const groups = [
-    { key: 'clothing', title: '衣', icon: 'shopping-bag' as const, color: '#D4A574' },
+    { key: 'clothing', title: '衣', icon: 'shopping-bag' as const, color: '#b07b4f' },
     { key: 'food', title: '食', icon: 'coffee' as const, color: '#E88C5A' },
-    { key: 'housing', title: '住', icon: 'home' as const, color: '#8FB996' },
+    { key: 'housing', title: '住', icon: 'home' as const, color: '#7b9e6b' },
     { key: 'transport', title: '行', icon: 'truck' as const, color: '#7FB5C8' },
-    { key: 'other', title: '其他', icon: 'grid' as const, color: '#B8A6D6' },
+    { key: 'other', title: '其他', icon: 'grid' as const, color: '#c9945f' },
     { key: 'income', title: '收入', icon: 'trending-up' as const, color: '#8FAE8B' },
   ];
 
@@ -165,7 +165,7 @@ export default function LedgerCategoriesScreen() {
 
       {/* 悬浮新增按钮 */}
       <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)} activeOpacity={0.9}>
-        <Feather name="plus" size={24} color="#FFFFFF" />
+        <Feather name="plus" size={24} color="#fffdf8" />
         <Text style={styles.fabText}>新增分类</Text>
       </TouchableOpacity>
 
@@ -190,8 +190,8 @@ export default function LedgerCategoriesScreen() {
                 onPress={() => setType('expense')}
                 activeOpacity={0.85}
               >
-                <Feather name="arrow-down-left" size={16} color={type === 'expense' ? '#FFFFFF' : EXPENSE_COLOR} />
-                <Text style={[styles.typeTabText, { color: type === 'expense' ? '#FFFFFF' : EXPENSE_COLOR }]}>
+                <Feather name="arrow-down-left" size={16} color={type === 'expense' ? '#fffdf8' : EXPENSE_COLOR} />
+                <Text style={[styles.typeTabText, { color: type === 'expense' ? '#fffdf8' : EXPENSE_COLOR }]}>
                   支出分类
                 </Text>
               </TouchableOpacity>
@@ -200,8 +200,8 @@ export default function LedgerCategoriesScreen() {
                 onPress={() => setType('income')}
                 activeOpacity={0.85}
               >
-                <Feather name="arrow-up-right" size={16} color={type === 'income' ? '#FFFFFF' : INCOME_COLOR} />
-                <Text style={[styles.typeTabText, { color: type === 'income' ? '#FFFFFF' : INCOME_COLOR }]}>
+                <Feather name="arrow-up-right" size={16} color={type === 'income' ? '#fffdf8' : INCOME_COLOR} />
+                <Text style={[styles.typeTabText, { color: type === 'income' ? '#fffdf8' : INCOME_COLOR }]}>
                   收入分类
                 </Text>
               </TouchableOpacity>
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 14,
-    backgroundColor: '#F3E7D5',
+    backgroundColor: '#fbf6ee',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#FAF5EF',
+    backgroundColor: '#fbf6ee',
     borderRadius: 12,
     paddingHorizontal: 11,
     paddingVertical: 7,
@@ -269,13 +269,13 @@ const styles = StyleSheet.create({
   customCount: { fontSize: 13, color: TEXT_MUTED },
   customEmpty: { alignItems: 'center', paddingVertical: 18 },
   customEmptyTitle: { fontSize: 14, fontWeight: '700', color: TEXT_MUTED, marginTop: 8 },
-  customEmptyHint: { fontSize: 12, color: '#B8AB9C', marginTop: 4 },
+  customEmptyHint: { fontSize: 12, color: '#b09c88', marginTop: 4 },
   customRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   customIconWrap: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#F3E7D5',
+    backgroundColor: '#fbf6ee',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#D4A574',
+    backgroundColor: '#b07b4f',
     borderRadius: 26,
     paddingHorizontal: 18,
     paddingVertical: 13,
@@ -300,11 +300,11 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
   },
-  fabText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  fabText: { color: '#fffdf8', fontSize: 14, fontWeight: '800' },
   modalWrap: { flex: 1, justifyContent: 'flex-end' },
   modalDim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(40,25,8,0.4)' },
   modalSheet: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     padding: 22,
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: TEXT_MAIN },
-  typeTabs: { flexDirection: 'row', backgroundColor: '#F3E7D5', borderRadius: 14, padding: 4, marginBottom: 14 },
+  typeTabs: { flexDirection: 'row', backgroundColor: '#fbf6ee', borderRadius: 14, padding: 4, marginBottom: 14 },
   typeTab: {
     flex: 1,
     flexDirection: 'row',
@@ -340,9 +340,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: '#D4A574',
+    backgroundColor: '#b07b4f',
   },
-  cancelBtn: { backgroundColor: '#F3E7D5' },
+  cancelBtn: { backgroundColor: '#fbf6ee' },
   cancelText: { fontSize: 15, fontWeight: '700', color: TEXT_MUTED },
-  saveText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  saveText: { fontSize: 15, fontWeight: '800', color: '#fffdf8' },
 });

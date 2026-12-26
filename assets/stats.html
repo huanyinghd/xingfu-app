@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>统计 · 星海之岛</title>
+    <link rel="stylesheet" href="./theme.css" />
+  </head>
+  <body class="mobile-shell has-bottom-nav" data-page-id="stats">
+    <a class="skip-link" href="#main-content">跳转到主要内容</a>
+    <header class="app-header">
+      <div>
+        <h1 class="app-header__title">统计</h1>
+        <p class="app-header__sub">看看钱都花在哪里</p>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <div class="month-switch" data-anchor-id="stats.month">
+        <button class="month-switch__btn" type="button" id="prev-month" aria-label="上个月">‹</button>
+        <p class="month-switch__label" id="month-label" aria-live="polite">2026年12月</p>
+        <button class="month-switch__btn" type="button" id="next-month" aria-label="下个月">›</button>
+      </div>
+
+      <section class="section" data-anchor-id="stats.summary" aria-label="本月汇总">
+        <div class="summary-card">
+          <p class="summary-card__label">本月支出</p>
+          <p class="summary-card__amount">¥2,860.00</p>
+          <div class="summary-card__row">
+            <span>收入 <strong>¥6,500.00</strong></span>
+            <span>结余 <strong>¥3,640.00</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="stats.categories" aria-labelledby="stats-cat-title">
+        <div class="section__head">
+          <h2 class="section__title" id="stats-cat-title">分类占比</h2>
+          <span class="section__meta">共 5 类</span>
+        </div>
+        <div class="card">
+          <div class="bar-list">
+            <div class="bar-item">
+              <div class="bar-item__head"><span>🍜 餐饮</span><span>¥1,280 · 45%</span></div>
+              <div class="bar-item__track"><div class="bar-item__fill" style="width: 45%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-item__head"><span>🛒 购物</span><span>¥620 · 22%</span></div>
+              <div class="bar-item__track"><div class="bar-item__fill" style="width: 22%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-item__head"><span>🏠 居住</span><span>¥420 · 15%</span></div>
+              <div class="bar-item__track"><div class="bar-item__fill" style="width: 15%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-item__head"><span>🚌 交通</span><span>¥380 · 13%</span></div>
+              <div class="bar-item__track"><div class="bar-item__fill" style="width: 13%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-item__head"><span>🎮 娱乐</span><span>¥160 · 5%</span></div>
+              <div class="bar-item__track"><div class="bar-item__fill" style="width: 5%"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="stats.trend" aria-labelledby="trend-title">
+        <div class="section__head">
+          <h2 class="section__title" id="trend-title">每日支出</h2>
+          <span class="section__meta">12月1日 – 26日</span>
+        </div>
+        <div class="card">
+          <div class="trend" role="img" aria-label="12月每日支出趋势柱状图，多数日子在 40 到 120 元之间，12月20日最高">
+            <div class="trend__col"><div class="trend__bar" style="height: 32%"></div><span class="trend__label">1</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 48%"></div><span class="trend__label">3</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 20%"></div><span class="trend__label">5</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 60%"></div><span class="trend__label">7</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 38%"></div><span class="trend__label">9</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 26%"></div><span class="trend__label">11</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 52%"></div><span class="trend__label">13</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 44%"></div><span class="trend__label">15</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 30%"></div><span class="trend__label">17</span></div>
+            <div class="trend__col"><div class="trend__bar trend__bar--high" style="height: 68%"></div><span class="trend__label">19</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 40%"></div><span class="trend__label">21</span></div>
+            <div class="trend__col"><div class="trend__bar" style="height: 24%"></div><span class="trend__label">23</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主导航">
+      <a class="bottom-nav__item" href="./home.html">
+        <span class="bottom-nav__icon" aria-hidden="true">🏠</span>
+        <span>生活账本</span>
+      </a>
+      <a class="bottom-nav__item" href="./stats.html" aria-current="page">
+        <span class="bottom-nav__icon" aria-hidden="true">📊</span>
+        <span>统计</span>
+      </a>
+      <a class="bottom-nav__item" href="./mine.html">
+        <span class="bottom-nav__icon" aria-hidden="true">🙂</span>
+        <span>我的</span>
+      </a>
+    </nav>
+
+    <script>
+      var months = ['2026年10月', '2026年11月', '2026年12月', '2027年1月'];
+      var monthIndex = 2;
+      var monthLabel = document.getElementById('month-label');
+
+      document.getElementById('prev-month').addEventListener('click', function () {
+        monthIndex = Math.max(0, monthIndex - 1);
+        monthLabel.textContent = months[monthIndex];
+      });
+
+      document.getElementById('next-month').addEventListener('click', function () {
+        monthIndex = Math.min(months.length - 1, monthIndex + 1);
+        monthLabel.textContent = months[monthIndex];
+      });
+    </script>
+  </body>
+</html>

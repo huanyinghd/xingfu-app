@@ -4,7 +4,6 @@ import {
   Text,
   Pressable,
   StyleSheet,
-  ImageBackground,
   StyleProp,
   ViewStyle,
   TextStyle,
@@ -12,10 +11,10 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { LIGHT_THEME, WOOD_LIGHT } from '@/utils/theme';
+import { LIGHT_THEME } from '@/utils/theme';
 
 /**
- * 星海之岛统一 UI 组件库 —— 原木治愈暖光风
+ * 星海之岛统一 UI 组件库 —— 原木奶油风
  * 全部颜色取自 LIGHT_THEME（与 global.css 令牌一致），禁止硬编码冷色。
  */
 
@@ -47,39 +46,46 @@ export interface AppHeaderProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** 统一顶部栏：木纹浅底 + 大圆角返回钮 */
+/** 统一顶部栏：奶油白底 + 圆角返回钮（原木奶油风） */
 export function AppHeader({ title, subtitle, showBack = true, right, onBack, style }: AppHeaderProps) {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
 
   return (
-    <View style={[{ backgroundColor: LIGHT_THEME.surfaceElevated }, style]}>
-      <ImageBackground source={WOOD_LIGHT} style={styles.appHeaderBg} imageStyle={{ opacity: 0.42 }}>
-        <View style={{ paddingTop: insets.top + 8, paddingBottom: 14, paddingHorizontal: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {showBack ? (
-              <PressableScale
-                onPress={onBack || (() => router.back())}
-                style={styles.backBtn}
-                hitSlop={8}
-              >
-                <Feather name="chevron-left" size={22} color={LIGHT_THEME.foreground} />
-              </PressableScale>
-            ) : null}
-            <View style={{ flex: 1, marginLeft: showBack ? 10 : 0 }}>
-              <Text numberOfLines={1} style={styles.appHeaderTitle}>
-                {title}
+    <View
+      style={[
+        {
+          backgroundColor: LIGHT_THEME.background,
+          borderBottomWidth: 1,
+          borderBottomColor: LIGHT_THEME.border,
+        },
+        style,
+      ]}
+    >
+      <View style={{ paddingTop: insets.top + 8, paddingBottom: 14, paddingHorizontal: 20 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {showBack ? (
+            <PressableScale
+              onPress={onBack || (() => router.back())}
+              style={styles.backBtn}
+              hitSlop={8}
+            >
+              <Feather name="chevron-left" size={22} color={LIGHT_THEME.foreground} />
+            </PressableScale>
+          ) : null}
+          <View style={{ flex: 1, marginLeft: showBack ? 10 : 0 }}>
+            <Text numberOfLines={1} style={styles.appHeaderTitle}>
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text numberOfLines={1} style={styles.appHeaderSub}>
+                {subtitle}
               </Text>
-              {subtitle ? (
-                <Text numberOfLines={1} style={styles.appHeaderSub}>
-                  {subtitle}
-                </Text>
-              ) : null}
-            </View>
-            {right}
+            ) : null}
           </View>
+          {right}
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
@@ -141,7 +147,7 @@ export interface PrimaryButtonProps {
 
 /** 统一主按钮：圆角胶囊 + 温暖阴影 */
 export function PrimaryButton({ title, onPress, color, disabled, style, textStyle }: PrimaryButtonProps) {
-  const bg = disabled ? '#C9BBA8' : color || LIGHT_THEME.secondary;
+  const bg = disabled ? '#d8cbb8' : color || LIGHT_THEME.primary;
   return (
     <PressableScale
       onPress={onPress}
@@ -159,7 +165,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: LIGHT_THEME.surface,
+    borderWidth: 1,
+    borderColor: LIGHT_THEME.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -176,10 +184,12 @@ const styles = StyleSheet.create({
   baseCard: {
     backgroundColor: LIGHT_THEME.surface,
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: LIGHT_THEME.border,
     padding: 20,
-    shadowColor: '#6B4A2E',
+    shadowColor: '#b07b4f',
     shadowOpacity: 0.1,
-    shadowRadius: 14,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
@@ -221,14 +231,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#6B4A2E',
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
+    shadowColor: '#b07b4f',
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: '#fffdf8',
     fontSize: 16,
     fontWeight: '700',
   },

@@ -154,7 +154,7 @@ export default function LedgerMonthlyScreen() {
             onPress={() => { setBudgetInput(String(stats.budget)); setBudgetModalVisible(true); }}
             activeOpacity={0.8}
           >
-            <Feather name="edit-3" size={15} color="#A9825B" />
+            <Feather name="edit-3" size={15} color="#a5713f" />
           </TouchableOpacity>
         </View>
         <View style={styles.budgetTrack}>
@@ -163,7 +163,7 @@ export default function LedgerMonthlyScreen() {
               styles.budgetFill,
               {
                 width: `${Math.min(Math.max(stats.budgetUsedPct, 0), 100)}%`,
-                backgroundColor: stats.overBudget ? EXPENSE_COLOR : '#8FB996',
+                backgroundColor: stats.overBudget ? EXPENSE_COLOR : '#7b9e6b',
               },
             ]}
           />
@@ -252,20 +252,20 @@ export default function LedgerMonthlyScreen() {
           data={lineData}
           height={190}
           thickness={2.5}
-          color="#D9824B"
-          dataPointsColor="#D9824B"
+          color="#e8a05c"
+          dataPointsColor="#e8a05c"
           hideDataPoints={false}
           noOfSections={4}
-          yAxisColor="#EFE7DA"
-          xAxisColor="#EFE7DA"
-          yAxisTextStyle={{ color: '#B8AB9C', fontSize: 10 }}
-          xAxisLabelTextStyle={{ color: '#A89B8C', fontSize: 9 }}
+          yAxisColor="#eadcc8"
+          xAxisColor="#eadcc8"
+          yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
+          xAxisLabelTextStyle={{ color: '#9a8674', fontSize: 9 }}
           yAxisLabelWidth={40}
           adjustToWidth
           disableScroll
           isAnimated
           rulesType="solid"
-          rulesColor="#F3EDE3"
+          rulesColor="#f6edde"
         />
       </Card>
 
@@ -280,16 +280,16 @@ export default function LedgerMonthlyScreen() {
               value={budgetInput}
               onChangeText={t => setBudgetInput(t.replace(/[^0-9.]/g, ''))}
               placeholder="输入预算金额（元）"
-              placeholderTextColor="#C8BBA8"
+              placeholderTextColor="#d8cbb8"
               keyboardType="decimal-pad"
               autoFocus
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#F3EDE3' }]} onPress={() => setBudgetModalVisible(false)} activeOpacity={0.8}>
+              <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#f6edde' }]} onPress={() => setBudgetModalVisible(false)} activeOpacity={0.8}>
                 <Text style={{ color: TEXT_MUTED, fontSize: 15 }}>取消</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#D4A574' }]} onPress={saveBudget} activeOpacity={0.85}>
-                <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>保存</Text>
+              <TouchableOpacity style={[styles.modalBtn, { backgroundColor: '#b07b4f' }]} onPress={saveBudget} activeOpacity={0.85}>
+                <Text style={{ color: '#fffdf8', fontSize: 15, fontWeight: '700' }}>保存</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderRadius: 16,
     paddingVertical: 12,
     marginBottom: 16,
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   overviewCell: { flex: 1, alignItems: 'center' },
   overviewLabel: { fontSize: 13, color: TEXT_MUTED, marginBottom: 6 },
   overviewValue: { fontSize: 18, fontWeight: '800' },
-  overviewDivider: { width: 1, height: 34, backgroundColor: '#EFE7DA' },
+  overviewDivider: { width: 1, height: 34, backgroundColor: '#eadcc8' },
   budgetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   budgetInfo: { flex: 1 },
   budgetLabel: { fontSize: 11, color: TEXT_MUTED, marginBottom: 2 },
@@ -336,14 +336,14 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#D4A57414',
+    backgroundColor: '#b07b4f14',
     alignItems: 'center',
     justifyContent: 'center',
   },
   budgetTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#F3EDE3',
+    backgroundColor: '#f6edde',
     overflow: 'hidden',
   },
   budgetFill: { height: 8, borderRadius: 4 },
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   compareCard: { marginBottom: 4 },
   compareRow: { flexDirection: 'row', alignItems: 'center' },
   compareCell: { flex: 1, alignItems: 'center' },
-  compareDivider: { width: 1, height: 46, backgroundColor: '#EFE7DA' },
+  compareDivider: { width: 1, height: 46, backgroundColor: '#eadcc8' },
   compareLabel: { fontSize: 13, color: TEXT_MUTED, marginBottom: 6 },
   compareValue: { fontSize: 13, fontWeight: '600', color: TEXT_MAIN, marginBottom: 8 },
   changeBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -409,10 +409,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   budgetInputField: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fffdf8',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#EFE7DA',
+    borderColor: '#eadcc8',
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,

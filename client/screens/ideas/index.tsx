@@ -237,7 +237,7 @@ export default function IdeasScreen() {
       <LinearGradient
         colors={isDark 
           ? ['#3D3224', '#2C2418', '#2C2418']  // 夜间：深木色
-          : ['#FAF5EF', '#F5F0E8', '#F5F0E8']}  // 白天：奶油色
+          : ['#fbf6ee', '#f6edde', '#f6edde']}  // 白天：奶油色
         style={styles.headerGradient}
       >
         {/* 标题栏 */}
@@ -297,7 +297,7 @@ export default function IdeasScreen() {
         activeOpacity={0.8}
       >
         <LinearGradient
-          colors={['#D4A574', '#EAC7A2']}
+          colors={['#b07b4f', '#f3e6d3']}
           style={styles.addButtonGradient}
         >
           <Feather name="plus" size={28} color="#FFF" />
@@ -326,11 +326,11 @@ export default function IdeasScreen() {
             { backgroundColor: 'rgba(255, 255, 255, 0.98)' }
           ]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: '#5D4E37' }]}>
+              <Text style={[styles.modalTitle, { color: '#3e2e20' }]}>
                 {editingIdea ? '编辑灵感' : '记录灵感'}
               </Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Feather name="x" size={24} color="#A89B8C" />
+                <Feather name="x" size={24} color="#9a8674" />
               </TouchableOpacity>
             </View>
 
@@ -338,13 +338,13 @@ export default function IdeasScreen() {
               style={[
                 styles.input,
                 {
-                  backgroundColor: '#F5F0E8',
-                  color: '#5D4E37',
-                  borderColor: '#E5E7EB',
+                  backgroundColor: '#f6edde',
+                  color: '#3e2e20',
+                  borderColor: '##eadcc8',
                 }
               ]}
               placeholder="写下你的灵感..."
-              placeholderTextColor="#A89B8C"
+              placeholderTextColor="#9a8674"
               multiline
               value={newContent}
               onChangeText={setNewContent}
@@ -358,22 +358,22 @@ export default function IdeasScreen() {
                     style={[styles.actionButton, { backgroundColor: '#FEE2E2' }]}
                     onPress={handleDeleteIdea}
                   >
-                    <Feather name="trash-2" size={18} color="#D4877A" />
-                    <Text style={[styles.actionButtonText, { color: '#D4877A' }]}>删除</Text>
+                    <Feather name="trash-2" size={18} color="#c96f5b" />
+                    <Text style={[styles.actionButtonText, { color: '#c96f5b' }]}>删除</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, { backgroundColor: '#DBEAFE' }]}
                     onPress={handleExpandToNote}
                   >
-                    <Feather name="file-text" size={18} color="#8FB996" />
-                    <Text style={[styles.actionButtonText, { color: '#8FB996' }]}>扩展笔记</Text>
+                    <Feather name="file-text" size={18} color="#7b9e6b" />
+                    <Text style={[styles.actionButtonText, { color: '#7b9e6b' }]}>扩展笔记</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, { backgroundColor: '#D1FAE5' }]}
                     onPress={handleConvertToTodo}
                   >
-                    <Feather name="check-square" size={18} color="#9BBF8A" />
-                    <Text style={[styles.actionButtonText, { color: '#9BBF8A' }]}>转待办</Text>
+                    <Feather name="check-square" size={18} color="#8fae7f" />
+                    <Text style={[styles.actionButtonText, { color: '#8fae7f' }]}>转待办</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, styles.primaryButton]}
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#8B7355',  // 温暖棕色阴影
+        shadowColor: '#b07b4f',  // 温暖棕色阴影
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.15,
         shadowRadius: 12,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   fragmentContent: {
     fontSize: 13,
     lineHeight: 18,
-    color: '#5D4E37',
+    color: '#3e2e20',
     fontWeight: '500',
     textShadowColor: 'rgba(255, 255, 255, 0.8)',
     textShadowOffset: { width: 0, height: 1 },
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#D4A574',
+        shadowColor: '#b07b4f',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   primaryButton: {
-    backgroundColor: '#D4A574',
+    backgroundColor: '#b07b4f',
   },
   primaryButtonText: {
     color: '#FFF',

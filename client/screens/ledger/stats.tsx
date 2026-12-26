@@ -3,53 +3,80 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { LineChart } from 'react-native-gifted-charts';
 import { ledger, ledgerCustomCategories, LedgerRecord, LedgerCustomCategory } from '@/utils/storage';
 import {
-  LedgerPage,
-  Card,
+  CreamCard,
+  IconButton,
+  ProgressBar,
+  BottomNav,
+} from '@/components/cream';
+import {
   SectionTitle,
   EmptyState,
   CategoryChip,
-  CatBarChart,
   TEXT_MAIN,
   TEXT_MUTED,
+  EXPENSE_COLOR,
+  INCOME_COLOR,
+  PRIMARY_DEEP,
+  PRIMARY_SOFT,
+  BORDER,
 } from '@/components/ledger-ui';
 import {
-  lastNDaysRange,
   monthRange,
   recordsInRange,
   dailyExpenseTrend,
   categoryBreakdown,
+  sumPeriod,
   formatMoney,
-  CategorySlice,
+  PeriodSummary,
 } from '@/utils/ledgerStats';
+import { LIGHT_THEME, CONTENT_MAX_WIDTH } from '@/utils/theme';
 
-type RangeTab = 'week' | 'month';
-
-const RangeTabItem: React.FC<{
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}> = ({ label, active, onPress }) => (
-  <TouchableOpacity
-    style={[styles.tabItem, active && styles.tabItemActive]}
-    onPress={onPress}
-    activeOpacity={0.8}
-  >
-    <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-  </TouchableOpacity>
-);
+/** 近 12 个月支出趋势柱 */
+const MonthTrendBars: React.FC<{ data: Array<{ label: string; value: number }> }> = ({ data }) => {
+  const max = Math.max(...data.map(d => d.value), 1);
+  const maxIndex = data.reduce((best, d, i) => (d.value > data[best].value ? i : best), 0);
+  const chartHeight = 120;
+  return (
+    <View style={styles.barsRow}>
+      {data.map((d, i) => {
+        const h = Math.max(Math.round((d.value / max) * chartHeight), d.value > 0 ? 4 : 2);
+        const isMax = i === maxIndex && d.value > 0;
+        return (
+          <View key={`${d.label}-${i}`} style={styles.barCol}>
+            <View style={styles.barTrack}>
+              <View
+                style={[
+                  styles.barFill,
+                  {
+                    height: h,
+                    backgroundColor: isMax ? LIGHT_THEME.warning : PRIMARY_SOFT,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={[styles.barLabel, isMax && { color: PRIMARY_DEEP, fontWeight: '700' }]}>
+              {d.label}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 export default function LedgerStatsScreen() {
+  const insets = useSafeAreaInsets();
   const [records, setRecords] = useState<LedgerRecord[]>([]);
   const [customCategories, setCustomCategories] = useState<LedgerCustomCategory[]>([]);
-  const [tab, setTab] = useState<RangeTab>('week');
+  const [monthKey, setMonthKey] = useState(dayjs().format('YYYY-MM'));
 
   const load = useCallback(async () => {
     const [all, custom] = await Promise.all([ledger.getAll(), ledgerCustomCategories.getAll()]);
@@ -63,168 +90,230 @@ export default function LedgerStatsScreen() {
     }, [load])
   );
 
-  const range = tab === 'week'
-    ? lastNDaysRange(7)
-    : monthRange(dayjs().format('YYYY-MM'));
-  const rangeLabel = tab === 'week'
-    ? `本周（近7天）`
-    : `${dayjs().format('M月')}支出`;
-
+  const range = monthRange(monthKey);
   const inRange = recordsInRange(records, range.start, range.end);
+  const summary: PeriodSummary = sumPeriod(inRange);
   const trend = dailyExpenseTrend(records, range.start, range.end);
   const breakdown = categoryBreakdown(inRange, 'expense');
-  const totalExpense = breakdown.reduce((s, c) => s + c.value, 0);
+  const isCurrentMonth = monthKey === dayjs().format('YYYY-MM');
 
-  // 折线图：月模式稀疏 label
   const lineData = trend.map((d, i) => ({
     value: d.value,
-    label:
-      tab === 'week' || i % 5 === 0 || i === trend.length - 1
-        ? d.label
-        : '',
+    label: i % 5 === 0 || i === trend.length - 1 ? d.label : '',
   }));
 
-  // 回归：消费分类柱状图数据由 breakdown 直接提供（保留金额与统计逻辑）
+  // 近 12 个月支出趋势
+  const monthTrend = useMemo(() => {
+    const arr: Array<{ label: string; value: number }> = [];
+    for (let i = 11; i >= 0; i--) {
+      const m = dayjs().subtract(i, 'month');
+      const r = monthRange(m.format('YYYY-MM'));
+      const list = recordsInRange(records, r.start, r.end);
+      const expense = list.filter(x => x.type === 'expense').reduce((s, x) => s + x.amount, 0);
+      arr.push({ label: `${m.month() + 1}`, value: Math.round(expense * 100) / 100 });
+    }
+    return arr;
+  }, [records]);
+
+  const shiftMonth = (delta: number) => {
+    const next = dayjs(`${monthKey}-01`).add(delta, 'month');
+    if (next.isAfter(dayjs(), 'month')) return;
+    setMonthKey(next.format('YYYY-MM'));
+  };
+
+  const canGoNext = !isCurrentMonth;
 
   return (
-    <LedgerPage>
-      {/* 周/月切换 */}
-      <View style={styles.tabBar}>
-        <RangeTabItem label="本周（近7天）" active={tab === 'week'} onPress={() => setTab('week')} />
-        <RangeTabItem label="本月" active={tab === 'month'} onPress={() => setTab('month')} />
-      </View>
+    <View style={styles.page}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 110 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.contentMax}>
+          {/* 标题 */}
+          <Text style={styles.pageTitle}>统计</Text>
 
-      {/* 汇总 */}
-      <Card style={styles.summaryCard}>
-        <Text style={styles.summaryLabel}>{rangeLabel}总额</Text>
-        <Text style={styles.summaryAmount}>¥{formatMoney(totalExpense)}</Text>
-        <Text style={styles.summaryCount}>
-          {tab === 'week' ? `共 ${inRange.filter(r => r.type === 'expense').length} 笔支出` : `本月支出 ${inRange.filter(r => r.type === 'expense').length} 笔`}
-        </Text>
-      </Card>
-
-      {/* 饼图 */}
-      {breakdown.length === 0 ? (
-        <Card>
-          <EmptyState icon="pie-chart" text="暂无数据" hint="记几笔账后就能看到分类占比啦" />
-        </Card>
-      ) : (
-        <>
-          <SectionTitle>消费种类金额</SectionTitle>
-          <Card style={styles.chartCard}>
-            <CatBarChart
-              data={breakdown.slice(0, 8).map(c => ({ name: c.name, value: c.value, color: c.color }))}
+          {/* 月份切换 */}
+          <View style={styles.monthRow}>
+            <IconButton icon="chevron-left" onPress={() => shiftMonth(-1)} />
+            <View style={styles.monthCenter}>
+              <Text style={styles.monthText}>{dayjs(`${monthKey}-01`).format('YYYY年M月')}</Text>
+              {isCurrentMonth ? <Text style={styles.monthTag}>本月</Text> : null}
+            </View>
+            <IconButton
+              icon="chevron-right"
+              onPress={canGoNext ? () => shiftMonth(1) : undefined}
+              color={canGoNext ? undefined : '#d8cbb8'}
             />
-            {/* 排行 */}
-            <View style={styles.rankList}>
-              {breakdown.slice(0, 5).map((c, idx) => (
-                <View key={c.categoryId} style={styles.rankRow}>
-                  <CategoryChip icon={c.icon} color={c.color} size={32} />
+          </View>
+
+          {/* 本月支出 / 收入 / 结余 */}
+          <CreamCard style={styles.summaryCard}>
+            <View style={styles.summaryRow}>
+              <View style={styles.summaryCell}>
+                <Text style={styles.summaryLabel}>支出</Text>
+                <Text style={[styles.summaryValue, { color: EXPENSE_COLOR }]} numberOfLines={1}>
+                  ¥{formatMoney(summary.expense)}
+                </Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryCell}>
+                <Text style={styles.summaryLabel}>收入</Text>
+                <Text style={[styles.summaryValue, { color: INCOME_COLOR }]} numberOfLines={1}>
+                  ¥{formatMoney(summary.income)}
+                </Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryCell}>
+                <Text style={styles.summaryLabel}>结余</Text>
+                <Text style={styles.summaryValue} numberOfLines={1}>
+                  {summary.balance < 0 ? '-¥' : '¥'}
+                  {formatMoney(Math.abs(summary.balance))}
+                </Text>
+              </View>
+            </View>
+          </CreamCard>
+
+          {/* 分类占比 */}
+          <SectionTitle
+            right={<Text style={styles.sectionHint}>{inRange.length} 笔</Text>}
+          >
+            分类占比
+          </SectionTitle>
+          {breakdown.length === 0 ? (
+            <CreamCard>
+              <EmptyState icon="pie-chart" text="本月还没有支出" hint="记几笔账后就能看到分类占比啦" />
+            </CreamCard>
+          ) : (
+            <CreamCard style={{ paddingVertical: 8 }}>
+              {breakdown.map((c, idx) => (
+                <View
+                  key={c.categoryId}
+                  style={[styles.rankRow, idx > 0 && styles.rankRowBorder]}
+                >
+                  <CategoryChip icon={c.icon} color={c.color} size={36} />
                   <View style={styles.rankInfo}>
                     <View style={styles.rankTop}>
-                      <Text style={styles.rankName}>{c.name}</Text>
+                      <Text style={styles.rankName} numberOfLines={1}>
+                        {c.name}
+                      </Text>
                       <Text style={styles.rankValue}>¥{formatMoney(c.value)}</Text>
                     </View>
-                    <View style={styles.rankBarTrack}>
-                      <View
-                        style={[
-                          styles.rankBarFill,
-                          {
-                            width: `${Math.min(Math.max(c.percent, 0), 100)}%`,
-                            backgroundColor: c.color,
-                          },
-                        ]}
-                      />
-                    </View>
-                    <Text style={styles.rankPercent}>{c.percent}%</Text>
+                    <ProgressBar percent={Math.min(Math.max(c.percent, 0), 100)} color={c.color} height={6} />
                   </View>
+                  <Text style={styles.rankPercent}>{c.percent}%</Text>
                 </View>
               ))}
-            </View>
-          </Card>
+            </CreamCard>
+          )}
 
-          {/* 每日趋势 */}
-          <SectionTitle>每日趋势</SectionTitle>
-          <Card>
+          {/* 本月每日支出趋势 */}
+          <SectionTitle>本月每日支出</SectionTitle>
+          <CreamCard>
             <LineChart
               data={lineData}
-              height={190}
+              height={170}
               thickness={2.5}
-              color="#D9824B"
-              dataPointsColor="#D9824B"
+              color="#e8a05c"
+              dataPointsColor="#e8a05c"
               hideDataPoints={false}
               noOfSections={4}
-              yAxisColor="#EFE7DA"
-              xAxisColor="#EFE7DA"
-              yAxisTextStyle={{ color: '#B8AB9C', fontSize: 10 }}
-              xAxisLabelTextStyle={{ color: '#A89B8C', fontSize: 9 }}
+              yAxisColor={BORDER}
+              xAxisColor={BORDER}
+              yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
+              xAxisLabelTextStyle={{ color: TEXT_MUTED, fontSize: 9 }}
               yAxisLabelWidth={40}
               adjustToWidth
               disableScroll
               isAnimated
               rulesType="solid"
-              rulesColor="#F3EDE3"
+              rulesColor="#f6edde"
             />
-          </Card>
-        </>
-      )}
-    </LedgerPage>
+          </CreamCard>
+
+          {/* 近 12 个月支出趋势 */}
+          <SectionTitle
+            right={<Text style={styles.sectionHint}>最高柱已高亮</Text>}
+          >
+            近 12 个月支出趋势
+          </SectionTitle>
+          <CreamCard style={{ paddingTop: 20 }}>
+            <MonthTrendBars data={monthTrend} />
+          </CreamCard>
+        </View>
+      </ScrollView>
+
+      <BottomNav active="stats" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabBar: {
+  page: { flex: 1, backgroundColor: LIGHT_THEME.background },
+  contentMax: {
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+  },
+  pageTitle: { fontSize: 24, fontWeight: '800', color: TEXT_MAIN, marginBottom: 16 },
+
+  monthRow: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 4,
-    marginBottom: 16,
-    shadowColor: '#6B4A2E',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  tabItem: {
-    flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
-  tabItemActive: { backgroundColor: '#D4A574' },
-  tabText: { fontSize: 14, color: TEXT_MUTED, fontWeight: '600' },
-  tabTextActive: { color: '#FFFFFF', fontWeight: '700' },
-  summaryCard: { alignItems: 'center', marginBottom: 10 },
-  summaryLabel: { fontSize: 13, color: TEXT_MUTED },
-  summaryAmount: {
-    fontSize: 34,
-    fontWeight: '800',
-    color: '#C96F4E',
-    marginTop: 4,
-  },
-  summaryCount: { fontSize: 12, color: '#B8AB9C', marginTop: 6 },
-  chartCard: { alignItems: 'center', paddingTop: 24 },
-  centerLabel: { alignItems: 'center' },
-  centerLabelSmall: { fontSize: 12, color: TEXT_MUTED },
-  centerLabelAmount: { fontSize: 16, fontWeight: '800', color: TEXT_MAIN, maxWidth: 120 },
-  rankList: { alignSelf: 'stretch', marginTop: 20 },
-  rankRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, gap: 10 },
-  rankInfo: { flex: 1 },
-  rankTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  rankName: { fontSize: 14, fontWeight: '600', color: TEXT_MAIN },
-  rankValue: { fontSize: 13, fontWeight: '700', color: TEXT_MAIN },
-  rankBarTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#F3EDE3',
+  monthCenter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  monthText: { fontSize: 17, fontWeight: '800', color: TEXT_MAIN },
+  monthTag: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: PRIMARY_DEEP,
+    backgroundColor: LIGHT_THEME.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
     overflow: 'hidden',
   },
-  rankBarFill: { height: 6, borderRadius: 3 },
-  rankPercent: {
-    position: 'absolute',
-    right: 0,
-    bottom: -14,
-    fontSize: 11,
-    color: TEXT_MUTED,
+
+  summaryCard: { paddingVertical: 18, paddingHorizontal: 12 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center' },
+  summaryCell: { flex: 1, alignItems: 'center' },
+  summaryDivider: { width: 1, height: 30, backgroundColor: BORDER },
+  summaryLabel: { fontSize: 12, color: TEXT_MUTED, marginBottom: 6 },
+  summaryValue: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: TEXT_MAIN,
+    fontVariant: ['tabular-nums'],
   },
+
+  sectionHint: { fontSize: 12, color: TEXT_MUTED },
+
+  rankRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
+  rankRowBorder: { borderTopWidth: 1, borderTopColor: BORDER },
+  rankInfo: { flex: 1 },
+  rankTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  rankName: { fontSize: 14, fontWeight: '600', color: TEXT_MAIN, flex: 1 },
+  rankValue: { fontSize: 13, fontWeight: '700', color: TEXT_MAIN, marginLeft: 8 },
+  rankPercent: { fontSize: 12, fontWeight: '700', color: PRIMARY_DEEP, width: 46, textAlign: 'right' },
+
+  barsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    height: 150,
+  },
+  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  barTrack: { height: 120, justifyContent: 'flex-end' },
+  barFill: { width: 14, borderTopLeftRadius: 7, borderTopRightRadius: 7 },
+  barLabel: { fontSize: 10, color: TEXT_MUTED, marginTop: 8 },
 });

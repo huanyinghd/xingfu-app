@@ -9,13 +9,16 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  Pressable,
+  ScrollView,
 } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import dayjs from 'dayjs';
 import { EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { PressableScale } from '@/components/ui';
+import { CreamButton } from '@/components/cream';
 import {
   LedgerRecord,
   LedgerRecordType,
@@ -26,6 +29,19 @@ import {
   getCategoryById,
 } from '@/utils/ledgerCategories';
 import { EXPENSE_COLOR, INCOME_COLOR, TEXT_MAIN, TEXT_MUTED } from '@/components/ledger-ui';
+import { LIGHT_THEME, RADIUS, SHADOW } from '@/utils/theme';
+
+const C = LIGHT_THEME;
+
+/** 一级分组 emoji（与首页一致） */
+const GROUP_EMOJI: Record<string, string> = {
+  clothing: '👕',
+  food: '🍜',
+  housing: '🏠',
+  transport: '🚌',
+  other: '📦',
+  income: '💰',
+};
 
 interface RecordModalProps {
   visible: boolean;
@@ -50,13 +66,18 @@ const CategoryTile: React.FC<{
   onPress: () => void;
 }> = ({ category, selected, onPress }) => (
   <PressableScale
-    style={[styles.categoryTile, selected && { borderColor: category.color, backgroundColor: category.color + '14' }]}
+    style={[styles.tile, selected && styles.tileActive]}
     onPress={onPress}
   >
-    <View style={[styles.categoryTileIcon, { backgroundColor: category.color + '22' }]}>
-      <Feather name={category.icon as any} size={17} color={category.color} />
-    </View>
-    <Text style={[styles.categoryTileName, selected && { color: category.color, fontWeight: '700' }]} numberOfLines={1}>
+    <Feather
+      name={category.icon as any}
+      size={19}
+      color={selected ? C.primaryDeep : C.muted}
+    />
+    <Text
+      style={[styles.tileName, selected && { color: C.primaryDeep, fontWeight: '700' }]}
+      numberOfLines={1}
+    >
       {category.name}
     </Text>
   </PressableScale>
@@ -71,6 +92,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
   onSave,
   onDelete,
 }) => {
+  const insets = useSafeAreaInsets();
   const [type, setType] = useState<LedgerRecordType>('expense');
   const [amountStr, setAmountStr] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
@@ -132,6 +154,8 @@ const RecordModal: React.FC<RecordModalProps> = ({
     }
   };
 
+  const canSave = amountStr !== '' && !!categoryId;
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -139,58 +163,70 @@ const RecordModal: React.FC<RecordModalProps> = ({
           style={styles.modalRoot}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <PressableScale
-            style={styles.backdrop}
-            onPress={onClose}
-          />
+          <PressableScale style={styles.backdrop} onPress={onClose} />
           <View style={styles.panel}>
-            {/* 头部 */}
+            {/* 顶部：返回 + 标题 */}
             <View style={styles.panelHeader}>
-              <Text style={styles.panelTitle}>{editing ? '编辑账单' : '记一笔'}</Text>
-              <PressableScale onPress={onClose} style={styles.closeBtn} hitSlop={10}>
-                <Feather name="x" size={20} color={TEXT_MUTED} />
+              <PressableScale onPress={onClose} style={styles.backBtn} hitSlop={10}>
+                <Feather name="arrow-left" size={20} color={TEXT_MAIN} />
               </PressableScale>
+              <Text style={styles.panelTitle}>{editing ? '编辑账单' : '记一笔'}</Text>
+              <View style={styles.headerPlaceholder} />
             </View>
 
-            <KeyboardAwareScrollView
-              contentContainerStyle={{ paddingBottom: 24 }}
+            {/* 支出 / 收入 分段切换 */}
+            <View style={styles.segment}>
+              {([
+                { key: 'expense' as LedgerRecordType, label: '支出', color: C.primary },
+                { key: 'income' as LedgerRecordType, label: '收入', color: C.success },
+              ]).map(opt => {
+                const active = type === opt.key;
+                return (
+                  <Pressable
+                    key={opt.key}
+                    style={[styles.segmentItem, active && { backgroundColor: opt.color }]}
+                    onPress={() => {
+                      setType(opt.key);
+                      setActiveGroupId(opt.key === 'expense' ? 'food' : 'income');
+                      setCategoryId('');
+                    }}
+                  >
+                    <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <ScrollView
+              style={styles.body}
+              contentContainerStyle={{ paddingBottom: 20 }}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
-              enableOnAndroid
-              extraScrollHeight={20}
             >
-              {/* 收支切换 */}
-              <View style={styles.typeTabs}>
-                <PressableScale
-                  style={[styles.typeTab, type === 'expense' && { backgroundColor: EXPENSE_COLOR + '16', borderColor: EXPENSE_COLOR }]}
-                  onPress={() => { setType('expense'); setActiveGroupId('food'); setCategoryId(''); }}
-                >
-                  <Feather name="arrow-up-circle" size={16} color={type === 'expense' ? EXPENSE_COLOR : TEXT_MUTED} />
-                  <Text style={[styles.typeTabText, type === 'expense' && { color: EXPENSE_COLOR, fontWeight: '700' }]}>支出</Text>
-                </PressableScale>
-                <PressableScale
-                  style={[styles.typeTab, type === 'income' && { backgroundColor: INCOME_COLOR + '16', borderColor: INCOME_COLOR }]}
-                  onPress={() => { setType('income'); setActiveGroupId('income'); setCategoryId(''); }}
-                >
-                  <Feather name="arrow-down-circle" size={16} color={type === 'income' ? INCOME_COLOR : TEXT_MUTED} />
-                  <Text style={[styles.typeTabText, type === 'income' && { color: INCOME_COLOR, fontWeight: '700' }]}>收入</Text>
-                </PressableScale>
-              </View>
-
-              {/* 金额 */}
+              {/* 大号金额输入 */}
               <View style={styles.amountRow}>
-                <Text style={[styles.amountPrefix, { color: type === 'expense' ? EXPENSE_COLOR : INCOME_COLOR }]}>¥</Text>
+                <Text
+                  style={[
+                    styles.amountPrefix,
+                    { color: type === 'expense' ? C.primary : C.success },
+                  ]}
+                >
+                  ¥
+                </Text>
                 <TextInput
                   style={styles.amountInput}
                   value={amountStr}
                   onChangeText={t => setAmountStr(t.replace(/[^0-9.]/g, ''))}
                   placeholder="0.00"
-                  placeholderTextColor="#D5CBBE"
+                  placeholderTextColor="#d8cbb8"
                   keyboardType="decimal-pad"
                   returnKeyType="done"
                   maxLength={12}
                 />
               </View>
+              <View style={styles.amountHr} />
 
               {/* 最近使用分类 */}
               {!editing && recentOfType.length > 0 && (
@@ -200,39 +236,57 @@ const RecordModal: React.FC<RecordModalProps> = ({
                     {recentOfType.map(c => (
                       <PressableScale
                         key={c.id}
-                        style={[styles.recentChip, categoryId === c.id && { borderColor: c.color, backgroundColor: c.color + '14' }]}
+                        style={[styles.recentChip, categoryId === c.id && styles.recentChipActive]}
                         onPress={() => setCategoryId(c.id)}
                       >
-                        <Feather name={c.icon as any} size={15} color={c.color} />
-                        <Text style={[styles.recentChipText, categoryId === c.id && { color: c.color }]}>{c.name}</Text>
+                        <Feather
+                          name={c.icon as any}
+                          size={14}
+                          color={categoryId === c.id ? C.primaryDeep : C.muted}
+                        />
+                        <Text
+                          style={[
+                            styles.recentChipText,
+                            categoryId === c.id && { color: C.primaryDeep, fontWeight: '700' },
+                          ]}
+                        >
+                          {c.name}
+                        </Text>
                       </PressableScale>
                     ))}
                   </View>
                 </View>
               )}
 
-              {/* 分类选择 */}
+              {/* 分类：一级 emoji 宫格 */}
               <Text style={styles.label}>分类</Text>
-              <View style={styles.groupTabs}>
-                {groups.map(g => (
-                  <PressableScale
-                    key={g.group.id}
-                    style={[styles.groupTab, activeGroupId === g.group.id && { backgroundColor: g.group.color + '1F', borderColor: g.group.color }]}
-                    onPress={() => {
-                      setActiveGroupId(g.group.id);
-                      if (g.items.length > 0 && !g.items.some(c => c.id === categoryId)) {
-                        setCategoryId(g.items[0].id);
-                      }
-                    }}
-                  >
-                    <Feather name={g.group.icon as any} size={15} color={activeGroupId === g.group.id ? g.group.color : TEXT_MUTED} />
-                    <Text style={[styles.groupTabText, activeGroupId === g.group.id && { color: g.group.color, fontWeight: '700' }]}>
-                      {g.group.name}
-                    </Text>
-                  </PressableScale>
-                ))}
+              <View style={styles.groupGrid}>
+                {groups.map(g => {
+                  const active = activeGroupId === g.group.id;
+                  return (
+                    <PressableScale
+                      key={g.group.id}
+                      style={[styles.groupTile, active && styles.groupTileActive]}
+                      onPress={() => {
+                        setActiveGroupId(g.group.id);
+                        if (g.items.length > 0 && !g.items.some(c => c.id === categoryId)) {
+                          setCategoryId(g.items[0].id);
+                        }
+                      }}
+                    >
+                      <Text style={styles.groupEmoji}>{GROUP_EMOJI[g.group.id] || '📦'}</Text>
+                      <Text
+                        style={[styles.groupName, active && { color: C.primaryDeep, fontWeight: '700' }]}
+                        numberOfLines={1}
+                      >
+                        {g.group.name}
+                      </Text>
+                    </PressableScale>
+                  );
+                })}
               </View>
 
+              {/* 二级分类 */}
               <View style={styles.tileGrid}>
                 {currentGroup?.items.map(c => (
                   <CategoryTile
@@ -251,7 +305,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
                 value={note}
                 onChangeText={setNote}
                 placeholder="记录一下这笔消费…"
-                placeholderTextColor="#C8BBA8"
+                placeholderTextColor={C.muted}
                 maxLength={50}
               />
 
@@ -265,52 +319,58 @@ const RecordModal: React.FC<RecordModalProps> = ({
                 ].map(q => (
                   <PressableScale
                     key={q.key}
-                    style={[styles.dateChip, date === q.value && { borderColor: '#A9825B', backgroundColor: '#A9825B14' }]}
+                    style={[styles.dateChip, date === q.value && styles.dateChipActive]}
                     onPress={() => setDate(q.value)}
                   >
-                    <Text style={[styles.dateChipText, date === q.value && { color: '#A9825B', fontWeight: '700' }]}>{q.label}</Text>
+                    <Text
+                      style={[
+                        styles.dateChipText,
+                        date === q.value && { color: C.primaryDeep, fontWeight: '700' },
+                      ]}
+                    >
+                      {q.label}
+                    </Text>
                   </PressableScale>
                 ))}
               </View>
-              <PressableScale style={styles.dateBtn} onPress={() => {
-                if (Platform.OS === 'web') {
-                  setDateInputText(date);
-                  setDateInputVisible(true);
-                } else {
-                  setDatePickerVisible(true);
-                }
-              }}>
-                <Feather name="calendar" size={18} color="#A9825B" />
-                <Text style={styles.dateText}>
-                  {dayjs(date).isSame(dayjs(), 'day') ? '今天 · ' : ''}{dayjs(date).format('YYYY年M月D日')}
+              <PressableScale
+                style={styles.dateRow}
+                onPress={() => {
+                  if (Platform.OS === 'web') {
+                    setDateInputText(date);
+                    setDateInputVisible(true);
+                  } else {
+                    setDatePickerVisible(true);
+                  }
+                }}
+              >
+                <View style={styles.dateRowIcon}>
+                  <Feather name="calendar" size={17} color={C.primaryDeep} />
+                </View>
+                <Text style={styles.dateRowText}>
+                  {dayjs(date).isSame(dayjs(), 'day') ? '今天 · ' : ''}
+                  {dayjs(date).format('YYYY年M月D日')}
                 </Text>
-                <Feather name="chevron-right" size={18} color={TEXT_MUTED} />
+                <Feather name="chevron-right" size={18} color={C.muted} />
               </PressableScale>
+            </ScrollView>
 
-              {/* 操作按钮 */}
-              <View style={styles.actionRow}>
-                {editing && onDelete ? (
-                  <PressableScale style={[styles.actionBtn, styles.deleteBtn]} onPress={onDelete}>
-                    <Feather name="trash-2" size={18} color="#C96F4E" />
-                    <Text style={styles.deleteText}>删除</Text>
-                  </PressableScale>
-                ) : null}
-                <PressableScale
-                  style={[styles.actionBtn, styles.cancelBtn]}
-                  onPress={onClose}
-                >
-                  <Text style={styles.cancelText}>取消</Text>
+            {/* 底部固定主按钮 */}
+            <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>
+              {editing && onDelete ? (
+                <PressableScale style={styles.deleteBtn} onPress={onDelete}>
+                  <Feather name="trash-2" size={17} color={C.danger} />
+                  <Text style={styles.deleteText}>删除</Text>
                 </PressableScale>
-                <PressableScale
-                  style={[styles.actionBtn, styles.saveBtn,
-                    { opacity: amountStr !== '' && categoryId ? 1 : 0.5 }]}
-                  onPress={handleSave}
-                  disabled={saving || amountStr === '' || !categoryId}
-                >
-                  <Text style={styles.saveText}>{saving ? '保存中…' : '保存'}</Text>
-                </PressableScale>
-              </View>
-            </KeyboardAwareScrollView>
+              ) : null}
+              <CreamButton
+                title={saving ? '保存中…' : '保存账目'}
+                onPress={handleSave}
+                loading={saving}
+                disabled={!canSave}
+                style={{ flex: 1 }}
+              />
+            </View>
           </View>
 
           {/* 日期选择器 */}
@@ -349,16 +409,19 @@ const RecordModal: React.FC<RecordModalProps> = ({
                 value={dateInputText}
                 onChangeText={t => setDateInputText(t.replace(/[^0-9-]/g, ''))}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor="#C8BBA8"
+                placeholderTextColor={C.muted}
                 maxLength={10}
                 autoFocus
               />
               <View style={styles.inputModalActions}>
-                <PressableScale style={[styles.inputModalBtn, { backgroundColor: '#F3EDE3' }]} onPress={() => setDateInputVisible(false)}>
+                <PressableScale
+                  style={[styles.inputModalBtn, { backgroundColor: C.surfaceElevated }]}
+                  onPress={() => setDateInputVisible(false)}
+                >
                   <Text style={{ color: TEXT_MUTED, fontSize: 15 }}>取消</Text>
                 </PressableScale>
                 <PressableScale
-                  style={[styles.inputModalBtn, { backgroundColor: '#D4A574' }]}
+                  style={[styles.inputModalBtn, { backgroundColor: C.primary }]}
                   onPress={() => {
                     const d = dayjs(dateInputText);
                     if (d.isValid()) {
@@ -370,7 +433,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
                     setDateInputVisible(false);
                   }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>确定</Text>
+                  <Text style={{ color: '#fffdf8', fontSize: 15, fontWeight: '700' }}>确定</Text>
                 </PressableScale>
               </View>
             </View>
@@ -389,235 +452,231 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(45,30,15,0.45)',
+    backgroundColor: 'rgba(62,46,32,0.35)',
   },
   panel: {
-    backgroundColor: '#FFFDF8',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    maxHeight: '92%',
-    paddingTop: 18,
-    paddingHorizontal: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 12,
+    backgroundColor: C.surface,
+    borderTopLeftRadius: RADIUS.lg,
+    borderTopRightRadius: RADIUS.lg,
+    maxHeight: '94%',
+    width: '100%',
+    maxWidth: 488,
+    alignSelf: 'center',
+    paddingTop: 14,
+    ...SHADOW.float,
   },
   panelHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 16,
     marginBottom: 14,
   },
-  panelTitle: { fontSize: 19, fontWeight: '800', color: TEXT_MAIN },
-  closeBtn: { padding: 4 },
-  typeTabs: {
-    flexDirection: 'row',
-    backgroundColor: '#F3EDE3',
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 12,
-    gap: 4,
-  },
-  typeTab: {
-    flex: 1,
-    flexDirection: 'row',
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: C.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    gap: 6,
   },
-  typeTabText: { fontSize: 15, color: TEXT_MUTED },
+  headerPlaceholder: { width: 38 },
+  panelTitle: { fontSize: 18, fontWeight: '800', color: TEXT_MAIN },
+
+  /* 分段切换 */
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: C.surfaceElevated,
+    borderRadius: RADIUS.sm,
+    padding: 4,
+    marginHorizontal: 20,
+    marginBottom: 6,
+  },
+  segmentItem: {
+    flex: 1,
+    height: 40,
+    borderRadius: RADIUS.sm - 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentText: { fontSize: 15, fontWeight: '600', color: C.muted },
+  segmentTextActive: { color: '#fffdf8', fontWeight: '800' },
+
+  body: { paddingHorizontal: 20 },
+
+  /* 金额 */
   amountRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
+    alignItems: 'flex-end',
+    paddingTop: 18,
+    paddingBottom: 6,
+    gap: 8,
   },
-  amountPrefix: { fontSize: 30, fontWeight: '800', marginRight: 8 },
+  amountPrefix: { fontSize: 26, fontWeight: '700', marginBottom: 8 },
   amountInput: {
     flex: 1,
-    fontSize: 34,
+    fontSize: 42,
     fontWeight: '800',
     color: TEXT_MAIN,
-    paddingVertical: 8,
+    padding: 0,
+    fontVariant: ['tabular-nums'],
   },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: TEXT_MUTED,
-    marginBottom: 8,
-    marginTop: 6,
-  },
-  recentWrap: { marginBottom: 4 },
-  recentRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  amountHr: { height: 1, backgroundColor: C.border, marginBottom: 18 },
+
+  label: { fontSize: 13, fontWeight: '700', color: TEXT_MAIN, marginBottom: 10 },
+
+  /* 最近使用 */
+  recentWrap: { marginBottom: 16 },
+  recentRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   recentChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
-    gap: 6,
-  },
-  recentChipText: { fontSize: 13, color: TEXT_MAIN },
-  groupTabs: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 10,
-  },
-  groupTab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
     gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: C.surfaceElevated,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  groupTabText: { fontSize: 13, color: TEXT_MUTED },
-  tileGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 10,
-  },
-  categoryTile: {
-    width: '30.6%',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+  recentChipActive: { backgroundColor: C.primarySoft, borderColor: C.primary },
+  recentChipText: { fontSize: 12, color: C.muted },
+
+  /* 一级 emoji 宫格 */
+  groupGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
+  groupTile: {
+    width: '30.5%',
     paddingVertical: 12,
-    borderWidth: 1.5,
-    borderColor: '#F0E8DC',
+    borderRadius: RADIUS.sm,
+    backgroundColor: C.surfaceElevated,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
     gap: 6,
   },
-  categoryTileIcon: {
-    width: 36,
+  groupTileActive: { backgroundColor: C.primarySoft, borderColor: C.primary },
+  groupEmoji: { fontSize: 22 },
+  groupName: { fontSize: 12, color: C.muted, fontWeight: '600' },
+
+  /* 二级分类 */
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
+  tile: {
+    width: '30.5%',
+    paddingVertical: 12,
+    borderRadius: RADIUS.sm,
+    backgroundColor: C.surfaceElevated,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    gap: 6,
+  },
+  tileActive: { backgroundColor: C.primarySoft, borderColor: C.primary },
+  tileName: { fontSize: 12, color: C.muted, fontWeight: '600' },
+
+  /* 备注 */
+  noteInput: {
+    backgroundColor: C.surfaceElevated,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 14,
+    height: 46,
+    fontSize: 14,
+    color: TEXT_MAIN,
+    marginBottom: 20,
+  },
+
+  /* 日期 */
+  dateQuickRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  dateChip: {
+    flex: 1,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 999,
+    backgroundColor: C.surfaceElevated,
+    borderWidth: 1,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categoryTileName: { fontSize: 13, color: TEXT_MAIN },
-  noteInput: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: TEXT_MAIN,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
-    marginBottom: 10,
-  },
-  dateBtn: {
+  dateChipActive: { backgroundColor: C.primarySoft, borderColor: C.primary },
+  dateChipText: { fontSize: 13, color: C.muted, fontWeight: '600' },
+  dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
-    gap: 10,
+    gap: 12,
+    backgroundColor: C.surfaceElevated,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 12,
+    height: 50,
   },
-  dateText: { flex: 1, fontSize: 15, color: TEXT_MAIN },
-  dateQuickRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  dateChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
+  dateRowIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: C.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dateChipText: { fontSize: 13, color: TEXT_MAIN },
+  dateRowText: { flex: 1, fontSize: 14, color: TEXT_MAIN, fontWeight: '600' },
+
+  /* 底部按钮 */
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+    backgroundColor: C.surface,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: RADIUS.sm,
+    backgroundColor: C.surfaceElevated,
+  },
+  deleteText: { fontSize: 14, fontWeight: '700', color: C.danger },
+
+  /* Web 日期输入弹窗 */
   inputModalBackdrop: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(45,30,15,0.45)',
+    backgroundColor: 'rgba(62,46,32,0.35)',
   },
   inputModalCard: {
     position: 'absolute',
-    left: 28,
-    right: 28,
-    top: '38%',
-    backgroundColor: '#FFFDF8',
-    borderRadius: 22,
+    left: 20,
+    right: 20,
+    top: '35%',
+    maxWidth: 408,
+    alignSelf: 'center',
+    backgroundColor: C.surface,
+    borderRadius: RADIUS.md,
     padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 18,
-    elevation: 10,
+    ...SHADOW.float,
   },
-  inputModalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: TEXT_MAIN,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
+  inputModalTitle: { fontSize: 16, fontWeight: '800', color: TEXT_MAIN, marginBottom: 14 },
   dateInputField: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EFE7DA',
+    backgroundColor: C.surfaceElevated,
+    borderRadius: RADIUS.sm,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
+    height: 46,
+    fontSize: 15,
     color: TEXT_MAIN,
-    textAlign: 'center',
-    marginBottom: 14,
   },
-  inputModalActions: { flexDirection: 'row', gap: 10 },
+  inputModalActions: { flexDirection: 'row', gap: 10, marginTop: 16 },
   inputModalBtn: {
     flex: 1,
-    borderRadius: 12,
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 18,
-  },
-  actionBtn: {
-    borderRadius: 14,
+    height: 46,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
   },
-  cancelBtn: {
-    flex: 1,
-    backgroundColor: '#F3EDE3',
-  },
-  cancelText: { fontSize: 15, fontWeight: '600', color: TEXT_MUTED },
-  saveBtn: { flex: 1, backgroundColor: '#D4A574' },
-  saveText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-  deleteBtn: {
-    width: 52,
-    backgroundColor: '#FBE9E2',
-  },
-  deleteText: { fontSize: 13, color: '#C96F4E', marginTop: 2 },
 });
 
 export default RecordModal;

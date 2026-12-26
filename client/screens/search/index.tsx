@@ -48,7 +48,7 @@ export default function SearchScreen() {
       <Text>
         {parts.map((part, index) => 
           part.toLowerCase() === highlight.toLowerCase() 
-            ? <Text key={index} style={{ backgroundColor: '#D4A57430', color: '#D4A574' }}>{part}</Text>
+            ? <Text key={index} style={{ backgroundColor: '#b07b4f30', color: '#b07b4f' }}>{part}</Text>
             : part
         )}
       </Text>
@@ -59,7 +59,7 @@ export default function SearchScreen() {
     <View key={idea.id} style={[styles.resultCard, { backgroundColor: colors.surface }]}>
       <View style={styles.resultHeader}>
         <Text style={styles.resultEmoji}>✨</Text>
-        <Text style={[styles.resultType, { color: '#D4A574' }]}>灵感</Text>
+        <Text style={[styles.resultType, { color: '#b07b4f' }]}>灵感</Text>
       </View>
       <Text style={[styles.resultContent, { color: colors.foreground }]}>
         {highlightText(idea.content, query)}
@@ -71,7 +71,7 @@ export default function SearchScreen() {
     <View key={note.id} style={[styles.resultCard, { backgroundColor: colors.surface }]}>
       <View style={styles.resultHeader}>
         <Text style={styles.resultEmoji}>📝</Text>
-        <Text style={[styles.resultType, { color: '#8FB996' }]}>笔记</Text>
+        <Text style={[styles.resultType, { color: '#7b9e6b' }]}>笔记</Text>
       </View>
       <Text style={[styles.resultTitle, { color: colors.foreground }]}>
         {highlightText(note.title || '无标题', query)}
@@ -86,10 +86,10 @@ export default function SearchScreen() {
     <View key={todo.id} style={[styles.resultCard, { backgroundColor: colors.surface }]}>
       <View style={styles.resultHeader}>
         <Text style={styles.resultEmoji}>✅</Text>
-        <Text style={[styles.resultType, { color: '#9BBF8A' }]}>待办</Text>
+        <Text style={[styles.resultType, { color: '#8fae7f' }]}>待办</Text>
         {todo.completed && (
-          <View style={[styles.completedBadge, { backgroundColor: '#9BBF8A20' }]}>
-            <Text style={[styles.completedText, { color: '#9BBF8A' }]}>已完成</Text>
+          <View style={[styles.completedBadge, { backgroundColor: '#8fae7f20' }]}>
+            <Text style={[styles.completedText, { color: '#8fae7f' }]}>已完成</Text>
           </View>
         )}
       </View>
@@ -105,7 +105,7 @@ export default function SearchScreen() {
       <LinearGradient
         colors={isDark 
           ? ['#2C2418', '#3D3224', '#2C2418'] 
-          : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
+          : ['#fbf6ee', '#f8f1e5', '#fbf6ee']}
         style={StyleSheet.absoluteFill}
       />
 
@@ -150,7 +150,7 @@ export default function SearchScreen() {
             key={tab}
             style={[
               styles.tab,
-              activeTab === tab && { backgroundColor: '#D4A574' },
+              activeTab === tab && { backgroundColor: '#b07b4f' },
             ]}
             onPress={() => setActiveTab(tab)}
           >

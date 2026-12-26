@@ -29,7 +29,7 @@ export interface CategoryGroup {
 
 export const CATEGORY_GROUPS: CategoryGroup[] = [
   { id: 'clothing', name: '衣', icon: 'shopping-bag', color: '#C98E6B', type: 'expense' },
-  { id: 'food', name: '食', icon: 'coffee', color: '#D9824B', type: 'expense' },
+  { id: 'food', name: '食', icon: 'coffee', color: '#e8a05c', type: 'expense' },
   { id: 'housing', name: '住', icon: 'home', color: '#7EA68D', type: 'expense' },
   { id: 'transport', name: '行', icon: 'truck', color: '#6FA3B8', type: 'expense' },
   { id: 'other', name: '其他', icon: 'grid', color: '#9E8BB5', type: 'expense' },
@@ -44,7 +44,7 @@ export const PRESET_LEDGER_CATEGORIES: LedgerCategory[] = [
   { id: 'clothing_laundry', name: '洗衣护理', icon: 'droplet', color: '#8FA8B8', type: 'expense', group: 'clothing' },
 
   // 食
-  { id: 'food_meals', name: '三餐', icon: 'coffee', color: '#D9824B', type: 'expense', group: 'food' },
+  { id: 'food_meals', name: '三餐', icon: 'coffee', color: '#e8a05c', type: 'expense', group: 'food' },
   { id: 'food_snack', name: '零食', icon: 'cookie', color: '#E5A86B', type: 'expense', group: 'food' },
   { id: 'food_delivery', name: '外卖', icon: 'shopping-cart', color: '#CE6E4A', type: 'expense', group: 'food' },
   { id: 'food_fruit', name: '水果', icon: 'apple', color: '#E29A6E', type: 'expense', group: 'food' },
@@ -120,7 +120,7 @@ export const getCategoryById = (
     id,
     name: '未分类',
     icon: 'help-circle',
-    color: '#B8AB9C',
+    color: '#b09c88',
     type: 'expense',
     group: 'other',
   };

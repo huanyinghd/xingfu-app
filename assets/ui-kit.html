@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>组件库 · 星海之岛</title>
+    <link rel="stylesheet" href="./theme.css" />
+  </head>
+  <body class="mobile-shell" data-page-id="ui-kit" data-entry="true">
+    <a class="skip-link" href="#main-content">跳转到主要内容</a>
+    <header class="app-header">
+      <div>
+        <h1 class="app-header__title">星海之岛 · UI 组件库</h1>
+        <p class="app-header__sub">原木奶油风 · 移动端全套组件</p>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="section" data-anchor-id="ui-kit.tokens" aria-labelledby="tokens-title">
+        <div class="section__head">
+          <h2 class="section__title" id="tokens-title">设计令牌</h2>
+          <span class="section__meta">theme.css</span>
+        </div>
+        <div class="swatch-grid">
+          <div class="swatch">
+            <div class="swatch__color" style="background: #b07b4f"></div>
+            <div class="swatch__meta"><strong>原木棕</strong>主色 · #B07B4F</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__color" style="background: #e8a05c"></div>
+            <div class="swatch__meta"><strong>暖橘</strong>点缀 · #E8A05C</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__color" style="background: #fbf6ee"></div>
+            <div class="swatch__meta"><strong>奶油白</strong>背景 · #FBF6EE</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__color" style="background: #fffdf8"></div>
+            <div class="swatch__meta"><strong>卡片面</strong>#FFFDF8</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__color" style="background: #3e2e20"></div>
+            <div class="swatch__meta"><strong>深棕</strong>文字 · #3E2E20</div>
+          </div>
+          <div class="swatch">
+            <div class="swatch__color" style="background: #c96f5b"></div>
+            <div class="swatch__meta"><strong>陶土红</strong>警示 · #C96F5B</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.buttons" aria-labelledby="buttons-title">
+        <h2 class="section__title" id="buttons-title">按钮</h2>
+        <div class="demo-row">
+          <button class="btn btn-primary" type="button">保存账目</button>
+          <button class="btn btn-secondary" type="button">次要操作</button>
+          <button class="btn btn-ghost" type="button">取消</button>
+          <button class="btn btn-primary btn-icon" type="button" aria-label="记一笔">＋</button>
+        </div>
+        <div class="demo-row">
+          <button class="btn btn-primary" type="button" disabled>禁用</button>
+          <button class="btn btn-primary btn-loading" type="button" aria-busy="true">加载中</button>
+          <button class="btn btn-danger" type="button">删除</button>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.inputs" aria-labelledby="inputs-title">
+        <h2 class="section__title" id="inputs-title">输入框</h2>
+        <div class="demo-stack">
+          <div class="field">
+            <label class="field__label" for="kit-search">搜索</label>
+            <div class="search-box">
+              <span class="search-box__icon" aria-hidden="true">🔍</span>
+              <input class="input" id="kit-search" type="search" placeholder="搜索账目、分类" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="kit-amount">金额</label>
+            <div class="amount-input">
+              <span class="amount-input__currency" aria-hidden="true">¥</span>
+              <input class="amount-input__field" id="kit-amount" type="text" inputmode="decimal" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="kit-note">备注</label>
+            <textarea class="textarea" id="kit-note" placeholder="写点备注（可选）"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.choices" aria-labelledby="choices-title">
+        <h2 class="section__title" id="choices-title">选择控件</h2>
+        <div class="demo-stack">
+          <div class="segmented" role="group" aria-label="收支类型示例" data-toggle-group>
+            <button class="segmented__btn" type="button" aria-pressed="true">支出</button>
+            <button class="segmented__btn" type="button" aria-pressed="false">收入</button>
+          </div>
+          <div class="demo-row" role="group" aria-label="分类筛选示例" data-toggle-group>
+            <button class="chip" type="button" aria-pressed="true">全部</button>
+            <button class="chip" type="button" aria-pressed="false">餐饮</button>
+            <button class="chip" type="button" aria-pressed="false">交通</button>
+            <button class="chip" type="button" aria-pressed="false">购物</button>
+          </div>
+          <label class="switch-row">
+            <span>每日记账提醒</span>
+            <input class="switch" type="checkbox" checked />
+          </label>
+          <label class="switch-row">
+            <span>夜间暖光模式</span>
+            <input class="switch" type="checkbox" />
+          </label>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.cards" aria-labelledby="cards-title">
+        <h2 class="section__title" id="cards-title">卡片与列表</h2>
+        <div class="summary-card">
+          <p class="summary-card__label">本月结余</p>
+          <p class="summary-card__amount">¥3,640.00</p>
+          <div class="summary-card__row">
+            <span>收入 <strong>¥6,500.00</strong></span>
+            <span>支出 <strong>¥2,860.00</strong></span>
+          </div>
+        </div>
+        <ul class="ledger-list">
+          <li class="ledger-item">
+            <span class="ledger-item__icon" aria-hidden="true">🥟</span>
+            <div class="ledger-item__body">
+              <p class="ledger-item__name">早餐 · 豆浆油条</p>
+              <p class="ledger-item__meta">餐饮 · 08:12</p>
+            </div>
+            <span class="ledger-item__amount">−¥12.00</span>
+          </li>
+          <li class="ledger-item">
+            <span class="ledger-item__icon" aria-hidden="true">🛒</span>
+            <div class="ledger-item__body">
+              <p class="ledger-item__name">超市采购</p>
+              <p class="ledger-item__meta">购物 · 18:30</p>
+            </div>
+            <span class="ledger-item__amount">−¥86.50</span>
+          </li>
+        </ul>
+        <div class="card">
+          <div class="bar-item">
+            <div class="bar-item__head"><span>🍜 餐饮</span><span>¥1,280 · 45%</span></div>
+            <div class="bar-item__track"><div class="bar-item__fill" style="width: 45%"></div></div>
+          </div>
+        </div>
+        <div class="demo-row">
+          <span class="badge">日常</span>
+          <span class="badge badge--success">已结清</span>
+          <span class="badge badge--danger">超预算</span>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.nav" aria-labelledby="nav-title">
+        <h2 class="section__title" id="nav-title">底部导航</h2>
+        <nav class="bottom-nav bottom-nav--demo" aria-label="底部导航示例">
+          <a class="bottom-nav__item" href="./home.html" aria-current="page">
+            <span class="bottom-nav__icon" aria-hidden="true">🏠</span>
+            <span>生活账本</span>
+          </a>
+          <a class="bottom-nav__item" href="./stats.html">
+            <span class="bottom-nav__icon" aria-hidden="true">📊</span>
+            <span>统计</span>
+          </a>
+          <a class="bottom-nav__item" href="./mine.html">
+            <span class="bottom-nav__icon" aria-hidden="true">🙂</span>
+            <span>我的</span>
+          </a>
+        </nav>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.sheet" aria-labelledby="sheet-demo-title">
+        <h2 class="section__title" id="sheet-demo-title">底部弹层</h2>
+        <button class="btn btn-secondary" type="button" id="open-sheet" aria-controls="kit-sheet" aria-expanded="false">打开确认弹层</button>
+        <div class="sheet-backdrop" id="kit-sheet-backdrop" hidden></div>
+        <div class="sheet" id="kit-sheet" role="dialog" aria-modal="true" aria-labelledby="kit-sheet-title" hidden>
+          <div class="sheet__handle" aria-hidden="true"></div>
+          <h3 class="sheet__title" id="kit-sheet-title">删除这笔账目？</h3>
+          <p class="sheet__desc">删除后无法恢复，确定删除「早餐 · 豆浆油条 ¥12.00」吗？</p>
+          <div class="sheet__actions">
+            <button class="btn btn-ghost btn-block" type="button" data-close-sheet>取消</button>
+            <button class="btn btn-danger btn-block" type="button" data-close-sheet>删除</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.empty" aria-labelledby="empty-title">
+        <h2 class="section__title" id="empty-title">空状态</h2>
+        <div class="card empty-state" data-state="empty">
+          <div class="empty-state__icon" aria-hidden="true">🧺</div>
+          <p class="empty-state__title">还没有账目</p>
+          <p class="empty-state__desc">记下第一笔，开始你的生活账本</p>
+          <a class="btn btn-primary" href="./record.html">记一笔</a>
+        </div>
+      </section>
+
+      <section class="section" data-anchor-id="ui-kit.pages" aria-labelledby="pages-title">
+        <div class="section__head">
+          <h2 class="section__title" id="pages-title">页面预览</h2>
+          <span class="section__meta">4 个核心页面</span>
+        </div>
+        <ul class="page-list">
+          <li>
+            <a class="page-link" href="./home.html">
+              <span class="page-link__icon" aria-hidden="true">🏠</span>
+              <span class="page-link__text"><strong>生活账本</strong><small>今日汇总 · 预算 · 账目列表</small></span>
+              <span class="page-link__arrow" aria-hidden="true">›</span>
+            </a>
+          </li>
+          <li>
+            <a class="page-link" href="./record.html">
+              <span class="page-link__icon" aria-hidden="true">✏️</span>
+              <span class="page-link__text"><strong>记一笔</strong><small>收支切换 · 金额 · 分类</small></span>
+              <span class="page-link__arrow" aria-hidden="true">›</span>
+            </a>
+          </li>
+          <li>
+            <a class="page-link" href="./stats.html">
+              <span class="page-link__icon" aria-hidden="true">📊</span>
+              <span class="page-link__text"><strong>统计</strong><small>月度汇总 · 分类占比 · 趋势</small></span>
+              <span class="page-link__arrow" aria-hidden="true">›</span>
+            </a>
+          </li>
+          <li>
+            <a class="page-link" href="./mine.html">
+              <span class="page-link__icon" aria-hidden="true">🙂</span>
+              <span class="page-link__text"><strong>我的</strong><small>预算 · 分类 · 导出 · 关于</small></span>
+              <span class="page-link__arrow" aria-hidden="true">›</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      document.querySelectorAll('[data-toggle-group]').forEach(function (group) {
+        group.addEventListener('click', function (event) {
+          var btn = event.target.closest('button[aria-pressed]');
+          if (!btn || !group.contains(btn)) return;
+          group.querySelectorAll('button[aria-pressed]').forEach(function (item) {
+            item.setAttribute('aria-pressed', item === btn ? 'true' : 'false');
+          });
+        });
+      });
+
+      var kitSheet = document.getElementById('kit-sheet');
+      var kitBackdrop = document.getElementById('kit-sheet-backdrop');
+      var kitOpen = document.getElementById('open-sheet');
+
+      function closeKitSheet() {
+        kitSheet.hidden = true;
+        kitBackdrop.hidden = true;
+        kitOpen.setAttribute('aria-expanded', 'false');
+        kitOpen.focus();
+      }
+
+      kitOpen.addEventListener('click', function () {
+        kitSheet.hidden = false;
+        kitBackdrop.hidden = false;
+        kitOpen.setAttribute('aria-expanded', 'true');
+        var firstAction = kitSheet.querySelector('button');
+        if (firstAction) firstAction.focus();
+      });
+
+      kitSheet.querySelectorAll('[data-close-sheet]').forEach(function (btn) {
+        btn.addEventListener('click', closeKitSheet);
+      });
+
+      kitBackdrop.addEventListener('click', closeKitSheet);
+    </script>
+  </body>
+</html>

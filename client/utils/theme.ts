@@ -6,59 +6,89 @@ import { TextStyle } from 'react-native';
 export const WOOD_LIGHT = require('@/assets/wood-light.jpeg');
 export const WOOD_DARK = require('@/assets/wood-dark.jpeg');
 
-// 与 global.css 令牌保持一致的语义色（唯一颜色来源的 JS 镜像，modify 时需同步 global.css）
+// ============================================================
+// 原木奶油风设计令牌（唯一颜色来源的 JS 镜像，修改时需同步 global.css）
+// 主色 #b07b4f / 深主色 #8a5a35 / 浅主色 #f3e6d3 / 暖橘 #e8a05c
+// 背景 #fbf6ee / 卡片 #fffdf8 / 次级面 #f6edde / 文字 #3e2e20 / 次要文字 #9a8674
+// 边框 #eadcc8 / 焦点 #c98a4b / 成功 #7b9e6b / 危险 #c96f5b
+// ============================================================
 export const SEMANTIC = {
-  brand: '#D4A574',        // 原木 primary
-  brandAlt: '#8FB996',     // 自然绿 secondary / accent
-  brandWarm: '#E8B87A',    // 温暖橙 warning
-  background: '#FAF5EF',   // 奶油底色
-  surface: '#FFFFFF',      // 纯白卡片
-  surfaceElevated: '#F5F0E8',
-  foreground: '#5D4E37',   // 温暖深棕
-  muted: '#A89B8C',        // 温暖灰
-  danger: '#D4877A',       // 柔和红
-  border: '#E8DFD4',       // 浅木边框
-  shadow: 'rgba(139, 115, 85, 0.1)',
+  brand: '#b07b4f',        // 原木主色
+  brandDeep: '#8a5a35',    // 深主色
+  brandSoft: '#f3e6d3',    // 浅主色
+  brandAlt: '#7b9e6b',     // 自然绿
+  brandWarm: '#e8a05c',    // 暖橘点缀
+  background: '#fbf6ee',   // 奶油底
+  surface: '#fffdf8',      // 卡片面
+  surfaceElevated: '#f6edde',
+  foreground: '#3e2e20',   // 深棕文字
+  muted: '#9a8674',        // 次要文字
+  danger: '#c96f5b',       // 危险
+  border: '#eadcc8',       // 边框
+  focus: '#c98a4b',        // 焦点
+  shadow: 'rgba(176, 123, 79, 0.12)',
+} as const;
+
+/** 圆角（小 12 / 中 20 / 大 28） */
+export const RADIUS = { sm: 12, md: 20, lg: 28, pill: 999 } as const;
+
+/** 间距基数 4px */
+export const SPACE = 4;
+
+/** 内容最大宽度（桌面端居中） */
+export const CONTENT_MAX_WIDTH = 448;
+
+/** 柔和暖色阴影 */
+export const SHADOW = {
+  card: {
+    shadowColor: '#b07b4f',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 3,
+  },
+  float: {
+    shadowColor: '#b07b4f',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  none: {
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
 } as const;
 
 // 数字/统计统一等宽数字，避免跳动
 export const NUMERIC: TextStyle = { fontVariant: ['tabular-nums'] };
 
-// 日间模式颜色 - 清新原木奶油风
+// 日间模式颜色 - 原木奶油风
 export const LIGHT_THEME = {
-  primary: '#D4A574',        // 原木色
-  secondary: '#8FB996',      // 自然绿
-  accent: '#E8B87A',         // 温暖橙
-  background: '#FAF5EF',     // 奶油底色
-  surface: '#FFFFFF',         // 纯白卡片
-  surfaceElevated: '#F5F0E8', // 浅木色
-  foreground: '#5D4E37',      // 温暖深棕
-  muted: '#A89B8C',          // 温暖灰
-  success: '#8FB996',        // 自然绿
-  warning: '#E8B87A',        // 温暖橙
-  danger: '#D4877A',         // 柔和红
-  border: '#E8DFD4',         // 浅木边框
-  starColor: '#D4A574',      // 原木色
-  cardShadow: 'rgba(139, 115, 85, 0.1)', // 温暖棕色阴影
+  primary: '#b07b4f',        // 原木主色
+  primaryDeep: '#8a5a35',    // 深主色
+  primarySoft: '#f3e6d3',    // 浅主色
+  secondary: '#7b9e6b',      // 自然绿
+  accent: '#e8a05c',         // 暖橘点缀
+  background: '#fbf6ee',     // 奶油底
+  surface: '#fffdf8',        // 卡片面
+  surfaceElevated: '#f6edde', // 次级面
+  foreground: '#3e2e20',     // 深棕文字
+  muted: '#9a8674',          // 次要文字
+  success: '#7b9e6b',        // 成功
+  warning: '#e8a05c',        // 暖橘
+  danger: '#c96f5b',         // 危险
+  border: '#eadcc8',         // 边框
+  focus: '#c98a4b',          // 焦点
+  starColor: '#b07b4f',
+  cardShadow: 'rgba(176, 123, 79, 0.12)',
 };
 
-// 夜间模式颜色 - 深木色
-export const DARK_THEME = {
-  primary: '#D4A574',        // 原木色
-  secondary: '#8FB996',      // 自然绿
-  accent: '#E8B87A',         // 月牙金
-  background: '#2C2418',     // 深木色
-  surface: '#3D3224',        // 稍浅木色
-  surfaceElevated: '#4A3D2E', // 更浅木色
-  foreground: '#F5F0E8',     // 奶油白
-  muted: '#A89B8C',          // 温暖灰
-  success: '#8FB996',        // 自然绿
-  warning: '#E8B87A',        // 温暖橙
-  danger: '#D4877A',         // 柔和红
-  border: '#5D4E37',         // 深木边框
-  starColor: '#F5F0E8',      // 奶油白
-  cardShadow: 'rgba(139, 115, 85, 0.3)', // 温暖棕色阴影
-};
+// 夜间模式：产品已强制浅色（原木奶油风），保留同一套令牌避免出现深色底
+export const DARK_THEME = LIGHT_THEME;
 
 export type Theme = typeof LIGHT_THEME;
 
@@ -127,7 +157,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '✨',
     description: '记录灵感时飘落的星尘',
     rarity: 'common',
-    color: '#D4A574',
+    color: '#b07b4f',
   },
   {
     id: 'action_brick',
@@ -143,7 +173,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '💎',
     description: '深度笔记中凝结的结晶',
     rarity: 'rare',
-    color: '#8FB996',
+    color: '#7b9e6b',
   },
   {
     id: 'vine_tendril',
@@ -151,7 +181,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '🌿',
     description: '回顾灵感时萌发的藤蔓',
     rarity: 'rare',
-    color: '#9BBF8A',
+    color: '#8fae7f',
   },
   {
     id: 'steel_frame',
@@ -167,7 +197,7 @@ export const MATERIALS: MaterialDefinition[] = [
     emoji: '📜',
     description: '周末复盘时收获的碎片',
     rarity: 'legendary',
-    color: '#E8B87A',
+    color: '#e8a05c',
   },
 ];
 
@@ -240,10 +270,10 @@ export const DROP_RULES = {
 
 // 稀有度颜色
 export const RARITY_COLORS = {
-  common: '#A89B8C',
-  rare: '#8FB996',
-  epic: '#D4A574',
-  legendary: '#D9A05B',
+  common: '#9a8674',
+  rare: '#7b9e6b',
+  epic: '#b07b4f',
+  legendary: '#c9945f',
 };
 
 // 稀有度名称

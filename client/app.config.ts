@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "myapp",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     // reanimated 4.x 强制要求启用新架构，必须开启
     "newArchEnabled": true,
     "ios": {
@@ -22,7 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#fffdf8"
       },
       "package": `com.xingfu.app`
     },
@@ -44,7 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#fffdf8"
         }
       ],
       [

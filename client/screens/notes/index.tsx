@@ -61,7 +61,7 @@ const NoteCard: React.FC<NoteCardProps> = ({ note, onPress, onExport }) => {
           onPress={() => onExport(note)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Feather name="share-2" size={15} color="#D4A574" />
+          <Feather name="share-2" size={15} color="#b07b4f" />
         </TouchableOpacity>
       </View>
       <Text style={[styles.noteCardTitle, { color: colors.foreground }]} numberOfLines={1}>
@@ -91,7 +91,7 @@ const NoteCard: React.FC<NoteCardProps> = ({ note, onPress, onExport }) => {
         {note.tags && note.tags.length > 0 && (
           <View style={styles.noteCardTags}>
             {note.tags.slice(0, 2).map((tag, idx) => (
-              <View key={idx} style={[styles.tag, { backgroundColor: '#D4A57420' }]}>
+              <View key={idx} style={[styles.tag, { backgroundColor: '#b07b4f20' }]}>
                 <Text style={styles.tagText}>#{tag}</Text>
               </View>
             ))}
@@ -322,7 +322,7 @@ export default function NotesScreen() {
       <LinearGradient
         colors={isDark 
           ? ['#2C2418', '#3D3224', '#2C2418'] 
-          : ['#FFFBF5', '#FFF9F0', '#FFFBF5']}
+          : ['#fbf6ee', '#f8f1e5', '#fbf6ee']}
         style={StyleSheet.absoluteFill}
       />
 
@@ -338,7 +338,7 @@ export default function NotesScreen() {
             style={styles.importButton}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="upload" size={22} color="#D4A574" />
+            <Feather name="upload" size={22} color="#b07b4f" />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => {
@@ -449,7 +449,7 @@ export default function NotesScreen() {
                       styles.emotionOption,
                       {
                         backgroundColor: selectedEmotion === emotion.id 
-                          ? '#D4A574' 
+                          ? '#b07b4f' 
                           : colors.surface,
                       },
                     ]}
@@ -492,7 +492,7 @@ export default function NotesScreen() {
                   <Feather 
                     name="plus-circle" 
                     size={24} 
-                    color={images.length >= 5 ? colors.muted : '#D4A574'} 
+                    color={images.length >= 5 ? colors.muted : '#b07b4f'} 
                   />
                 </TouchableOpacity>
               </View>
@@ -522,11 +522,11 @@ export default function NotesScreen() {
                 {tags.map((tag, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    style={[styles.tag, { backgroundColor: '#D4A57420' }]}
+                    style={[styles.tag, { backgroundColor: '#b07b4f20' }]}
                     onPress={() => setTags(tags.filter((_, i) => i !== idx))}
                   >
                     <Text style={styles.tagText}>#{tag}</Text>
-                    <Feather name="x" size={12} color="#D4A574" />
+                    <Feather name="x" size={12} color="#b07b4f" />
                   </TouchableOpacity>
                 ))}
                 <TextInput
@@ -549,14 +549,14 @@ export default function NotesScreen() {
                   style={styles.exportInEditor}
                   onPress={() => setExportTarget(editingNote)}
                 >
-                  <Feather name="share-2" size={18} color="#D4A574" />
+                  <Feather name="share-2" size={18} color="#b07b4f" />
                   <Text style={styles.exportInEditorText}>导出本篇笔记</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.deleteButton}
                   onPress={handleDeleteNote}
                 >
-                  <Feather name="trash-2" size={18} color="#D4877A" />
+                  <Feather name="trash-2" size={18} color="#c96f5b" />
                   <Text style={styles.deleteButtonText}>删除笔记</Text>
                 </TouchableOpacity>
               </>
@@ -584,7 +584,7 @@ export default function NotesScreen() {
               style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
               onPress={() => handleExportFormat('txt')}
             >
-              <Feather name="file-text" size={22} color="#D4A574" />
+              <Feather name="file-text" size={22} color="#b07b4f" />
               <View style={styles.sheetOptionTextWrap}>
                 <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>导出为 TXT</Text>
                 <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>纯文本，包含标题与正文</Text>
@@ -594,7 +594,7 @@ export default function NotesScreen() {
               style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
               onPress={() => handleExportFormat('docx')}
             >
-              <Feather name="file" size={22} color="#D4A574" />
+              <Feather name="file" size={22} color="#b07b4f" />
               <View style={styles.sheetOptionTextWrap}>
                 <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>导出为 Word (.docx)</Text>
                 <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>标题使用标题样式，适合电脑编辑</Text>
@@ -623,7 +623,7 @@ export default function NotesScreen() {
               style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
               onPress={() => handleImportMode('create')}
             >
-              <Feather name="plus-circle" size={22} color="#D4A574" />
+              <Feather name="plus-circle" size={22} color="#b07b4f" />
               <View style={styles.sheetOptionTextWrap}>
                 <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>新建笔记</Text>
                 <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>标题取文档标题或文件名，正文完整保留</Text>
@@ -633,7 +633,7 @@ export default function NotesScreen() {
               style={[styles.sheetOption, { backgroundColor: colors.surfaceElevated }]}
               onPress={() => handleImportMode('overwrite')}
             >
-              <Feather name="repeat" size={22} color="#D4A574" />
+              <Feather name="repeat" size={22} color="#b07b4f" />
               <View style={styles.sheetOptionTextWrap}>
                 <Text style={[styles.sheetOptionTitle, { color: colors.foreground }]}>覆盖已有笔记</Text>
                 <Text style={[styles.sheetOptionDesc, { color: colors.muted }]}>更新已有笔记内容（电脑改好导回）</Text>
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#D4A574',
+    backgroundColor: '#b07b4f',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -817,7 +817,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    color: '#D4A574',
+    color: '#b07b4f',
   },
   emptyState: {
     alignItems: 'center',
@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
   },
   modalSave: {
     fontSize: 16,
-    color: '#D4A574',
+    color: '#b07b4f',
     fontWeight: '600',
   },
   modalContent: {
@@ -929,7 +929,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#D4877A',
+    backgroundColor: '#c96f5b',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   deleteButtonText: {
-    color: '#D4877A',
+    color: '#c96f5b',
     fontSize: 16,
   },
   headerActions: {
@@ -970,7 +970,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#D4A574',
+    borderColor: '#b07b4f',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -992,10 +992,10 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#D4A57455',
+    borderColor: '#b07b4f55',
   },
   exportInEditorText: {
-    color: '#D4A574',
+    color: '#b07b4f',
     fontSize: 15,
     fontWeight: '600',
   },
