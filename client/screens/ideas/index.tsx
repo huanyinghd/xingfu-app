@@ -44,7 +44,6 @@ const STARMAP = require('@/assets/shards/starmap.png');
 const GLOW_CYAN = require('@/assets/shards/glow_cyan.png');
 const GLOW_VIOLET = require('@/assets/shards/glow_violet.png');
 const GLOW_PINK = require('@/assets/shards/glow_pink.png');
-const CORE_DARK = require('@/assets/shards/core_dark.png');
 
 // 深空配色
 const SPACE = {
@@ -67,9 +66,9 @@ const getShardIndex = (id: string): number => {
   return hash % SHARD_IMAGES.length;
 };
 
-// 避免重叠的位置生成
+// 避免重叠的位置生成（gap 预留了 ±5° 旋转后包围盒的膨胀量）
 type Rect = { x: number; y: number; width: number; height: number };
-const LAYOUT_GAP = 10;
+const LAYOUT_GAP = 18;
 
 // 按内容长度决定碎片卡片尺寸（排布与渲染必须用同一套尺寸）
 const cardSizeFor = (content: string) => {
@@ -92,7 +91,7 @@ const rectsOverlap = (a: Rect, b: Rect, gap: number = LAYOUT_GAP) =>
 const overlapsAny = (placed: Rect[], pos: { x: number; y: number }, w: number, h: number) =>
   placed.some((p) => rectsOverlap({ x: pos.x, y: pos.y, width: w, height: h }, p));
 
-// 在给定纵向范围内找一个不重叠的位置：先随机尝试，失败后网格兜底
+// 在给定纵向范围内找一个不重叠的位置：先随机尝试，失败后网格扫描，最后接在最下方新开一行
 const findFreePosition = (
   placed: Rect[],
   cardWidth: number,
@@ -109,15 +108,17 @@ const findFreePosition = (
     if (!overlapsAny(placed, { x, y }, cardWidth, cardHeight)) return { x, y };
   }
 
-  // 兜底：网格扫描，保证一定能找到一个不重叠的落点
-  for (let y = pad; y <= maxY; y += 22) {
+  // 网格扫描兜底：纵向步长取卡片高度的一半，避免漏掉刚好放得下的空隙
+  const stepY = Math.max(Math.round(cardHeight * 0.5), 22);
+  for (let y = pad; y <= maxY; y += stepY) {
     for (let x = pad; x <= maxX; x += 22) {
       if (!overlapsAny(placed, { x, y }, cardWidth, cardHeight)) return { x, y };
     }
   }
 
-  // 极端情况：往下新开一行
-  return { x: pad, y: maxY + cardHeight };
+  // 最后兜底：接在已占用区域最下方新开一行（绝不会与已有碎片重叠）
+  const bottom = placed.reduce((m, p) => Math.max(m, p.y + p.height), 0);
+  return { x: placed.length % 2 === 0 ? pad : maxX, y: bottom + LAYOUT_GAP };
 };
 
 interface FragmentCardProps {
@@ -157,15 +158,14 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
       {/* 星辰碎片本体（透明底 PNG） */}
       <Image source={SHARD_IMAGES[shardIndex]} style={styles.shardImage} resizeMode="contain" />
 
-      {/* 碎片核心暗场，保证文字可读 */}
-      <Image source={CORE_DARK} style={styles.coreScrim} resizeMode="cover" />
-
-      {/* 文字：对齐碎片中心 */}
+      {/* 文字：对齐碎片中心（只给文字本身加一层柔光底衬，不做大面积压暗） */}
       <View style={styles.cardTextWrap}>
-        <Text style={styles.fragmentContent} numberOfLines={5}>
-          {idea.content}
-        </Text>
-        {idea.emotion ? <Text style={styles.fragmentEmotion}>{idea.emotion}</Text> : null}
+        <View style={styles.textPlate}>
+          <Text style={styles.fragmentContent} numberOfLines={5}>
+            {idea.content}
+          </Text>
+          {idea.emotion ? <Text style={styles.fragmentEmotion}>{idea.emotion}</Text> : null}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -195,15 +195,18 @@ export default function IdeasScreen() {
       const pos =
         raw && Number.isFinite(raw.x) && Number.isFinite(raw.y) ? { x: raw.x, y: raw.y } : null;
 
-      // 画布高度随碎片数量增长，给新碎片留出纵向空间
-      const limitHeight = Math.max(CANVAS_MIN_HEIGHT, index * 120 + 360);
+      // 画布高度随已占用区域增长，保证新碎片总有可放的纵向空间
+      const limitHeight = Math.max(
+        CANVAS_MIN_HEIGHT,
+        maxBottom + size.height + LAYOUT_GAP * 2,
+        index * 60 + 400
+      );
 
       const invalid =
         !pos ||
         pos.x < 0 ||
         pos.y < 0 ||
         pos.x + size.width > SCREEN_WIDTH ||
-        pos.y + size.height > limitHeight ||
         overlapsAny(placed, pos, size.width, size.height);
 
       if (invalid) {
@@ -255,7 +258,11 @@ export default function IdeasScreen() {
         const s = cardSizeFor(i.content);
         return { x: i.position.x, y: i.position.y, width: s.width, height: s.height };
       });
-    const limitHeight = Math.max(CANVAS_MIN_HEIGHT, ideasList.length * 120 + 360);
+    const limitHeight = Math.max(
+      CANVAS_MIN_HEIGHT,
+      placed.reduce((m, p) => Math.max(m, p.y + p.height), 0) + size.height + LAYOUT_GAP * 2,
+      ideasList.length * 60 + 400
+    );
     const position = findFreePosition(placed, size.width, size.height, limitHeight);
 
     await ideas.create(content, 'rectangle', position);
@@ -625,12 +632,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  coreScrim: {
-    position: 'absolute',
-    width: '58%',
-    height: '58%',
-    opacity: 0.42,
-  },
   cardTextWrap: {
     position: 'absolute',
     left: 0,
@@ -639,7 +640,17 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: '20%',
+    paddingHorizontal: '14%',
+  },
+  textPlate: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: 'rgba(5,9,22,0.34)',
+    borderWidth: 1,
+    borderColor: 'rgba(126,186,255,0.14)',
   },
   fragmentContent: {
     fontSize: 13,
