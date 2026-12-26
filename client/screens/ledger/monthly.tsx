@@ -94,10 +94,21 @@ export default function LedgerMonthlyScreen() {
   const maxLabeled = labelIdx.size > 0 ? Math.max(...Array.from(labelIdx)) : 0;
   if (lastIdx - maxLabeled >= 3) labelIdx.add(lastIdx);
 
-  const lineData = stats.dailyTrend.map((d, i) => ({
-    value: d.value,
-    label: labelIdx.has(i) ? d.label : '',
-  }));
+  const lineData = stats.dailyTrend.map(d => ({ value: d.value, label: '' }));
+
+  // 折线图 x 轴刻度：自绘（库内置标签容器只有 spacing 宽，会被 ellipsis 截断）
+  const plotWidth = Math.max(chartWidth - Y_AXIS_WIDTH - 8, 80);
+  const plotSpacing =
+    stats.dailyTrend.length > 1 ? (plotWidth - 8) / (stats.dailyTrend.length - 1) : 0;
+  const xTicks = Array.from(labelIdx)
+    .sort((a, b) => a - b)
+    .filter(i => i >= 0 && i < stats.dailyTrend.length)
+    .map(i => ({
+      i,
+      text: String(Number((stats.dailyTrend[i]?.label || '').split('-')[1]) || i + 1),
+      // 刻度容器左右各多出半个标签宽，坐标从 8 起算即精确居中对齐数据点
+      left: Math.max(0, Math.min(plotWidth, 8 + plotSpacing * i)),
+    }));
 
   return (
     <LedgerPage>
@@ -265,28 +276,46 @@ export default function LedgerMonthlyScreen() {
           }}
         >
           {chartWidth > 0 ? (
-            <LineChart
-              data={lineData}
-              width={Math.max(chartWidth - Y_AXIS_WIDTH - 8, 80)}
-              height={190}
-              thickness={2.5}
-              color="#e8a05c"
-              dataPointsColor="#e8a05c"
-              hideDataPoints={false}
-              noOfSections={4}
-              yAxisColor="#eadcc8"
-              xAxisColor="#eadcc8"
-              yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
-              xAxisLabelTextStyle={{ color: '#9a8674', fontSize: 9, width: 34, textAlign: 'center' }}
-              yAxisLabelWidth={Y_AXIS_WIDTH}
-              initialSpacing={8}
-              endSpacing={8}
-              adjustToWidth
-              disableScroll
-              isAnimated
-              rulesType="solid"
-              rulesColor="#f6edde"
-            />
+            <View style={styles.chartBox}>
+              <LineChart
+                data={lineData}
+                width={plotWidth}
+                height={190}
+                thickness={2.5}
+                color="#e8a05c"
+                dataPointsColor="#e8a05c"
+                hideDataPoints={false}
+                noOfSections={4}
+                yAxisColor="#eadcc8"
+                xAxisColor="#eadcc8"
+                yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
+                yAxisLabelWidth={Y_AXIS_WIDTH}
+                initialSpacing={8}
+                endSpacing={8}
+                adjustToWidth
+                disableScroll
+                isAnimated
+                rulesType="solid"
+                rulesColor="#f6edde"
+              />
+              {/* 自绘 x 轴刻度 */}
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.tickRow,
+                  {
+                    left: Y_AXIS_WIDTH + 2 - X_TICK_WIDTH / 2,
+                    width: plotWidth + X_TICK_WIDTH,
+                  },
+                ]}
+              >
+                {xTicks.map(t => (
+                  <Text key={t.i} style={[styles.tickText, { left: t.left }]}>
+                    {t.text}
+                  </Text>
+                ))}
+              </View>
+            </View>
           ) : null}
         </View>
       </Card>
@@ -322,9 +351,21 @@ export default function LedgerMonthlyScreen() {
 }
 
 const Y_AXIS_WIDTH = 40;
+const X_TICK_WIDTH = 28;
 
 const styles = StyleSheet.create({
   chartWrap: { width: '100%', maxWidth: '100%', overflow: 'hidden' },
+  chartBox: { position: 'relative' },
+  tickRow: { position: 'absolute', bottom: 36, height: 18 },
+  tickText: {
+    position: 'absolute',
+    top: 0,
+    width: X_TICK_WIDTH,
+    textAlign: 'center',
+    fontSize: 10,
+    lineHeight: 14,
+    color: '#9a8674',
+  },
 
   monthBar: {
     flexDirection: 'row',

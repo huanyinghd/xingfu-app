@@ -105,10 +105,20 @@ export default function LedgerStatsScreen() {
   const maxLabeled = labelIdx.size > 0 ? Math.max(...Array.from(labelIdx)) : 0;
   if (lastDayIdx - maxLabeled >= 3) labelIdx.add(lastDayIdx);
 
-  const lineData = trend.map((d, i) => ({
-    value: d.value,
-    label: labelIdx.has(i) ? d.label : '',
-  }));
+  const lineData = trend.map(d => ({ value: d.value, label: '' }));
+
+  // 折线图 x 轴刻度：自己绘制（库内置标签容器宽度只有 spacing，会被 ellipsis 截断）
+  const plotWidth = Math.max(chartWidth - Y_AXIS_WIDTH - 8, 80);
+  const plotSpacing = trend.length > 1 ? (plotWidth - 8) / (trend.length - 1) : 0;
+  const xTicks = Array.from(labelIdx)
+    .sort((a, b) => a - b)
+    .filter(i => i >= 0 && i < trend.length)
+    .map(i => ({
+      i,
+      text: String(Number((trend[i]?.label || '').split('-')[1]) || i + 1),
+      // 刻度容器比绘图区左右各多出半个标签宽，因此这里的坐标从 8 起算即可精确居中对齐数据点
+      left: Math.max(0, Math.min(plotWidth, 8 + plotSpacing * i)),
+    }));
 
   // 近 12 个月支出趋势
   const monthTrend = useMemo(() => {
@@ -227,29 +237,47 @@ export default function LedgerStatsScreen() {
               }}
             >
               {chartWidth > 0 ? (
-                <LineChart
-                  data={lineData}
-                  // 图表总宽 = 绘图区 width + y 轴标签宽（40），这里预留 8px 防止末位标签被裁
-                  width={Math.max(chartWidth - Y_AXIS_WIDTH - 8, 80)}
-                  height={170}
-                  thickness={2.5}
-                  color="#e8a05c"
-                  dataPointsColor="#e8a05c"
-                  hideDataPoints={false}
-                  noOfSections={4}
-                  yAxisColor={BORDER}
-                  xAxisColor={BORDER}
-                  yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
-                  xAxisLabelTextStyle={{ color: TEXT_MUTED, fontSize: 9, width: 34, textAlign: 'center' }}
-                  yAxisLabelWidth={Y_AXIS_WIDTH}
-                  initialSpacing={8}
-                  endSpacing={8}
-                  adjustToWidth
-                  disableScroll
-                  isAnimated
-                  rulesType="solid"
-                  rulesColor="#f6edde"
-                />
+                <View style={styles.chartBox}>
+                  <LineChart
+                    data={lineData}
+                    // 图表总宽 = 绘图区 width + y 轴标签宽（40），这里预留 8px 防止末位标签被裁
+                    width={plotWidth}
+                    height={170}
+                    thickness={2.5}
+                    color="#e8a05c"
+                    dataPointsColor="#e8a05c"
+                    hideDataPoints={false}
+                    noOfSections={4}
+                    yAxisColor={BORDER}
+                    xAxisColor={BORDER}
+                    yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
+                    yAxisLabelWidth={Y_AXIS_WIDTH}
+                    initialSpacing={8}
+                    endSpacing={8}
+                    adjustToWidth
+                    disableScroll
+                    isAnimated
+                    rulesType="solid"
+                    rulesColor="#f6edde"
+                  />
+                  {/* 自绘 x 轴刻度：库内置标签容器只有 spacing 宽，会被 ellipsis 截断 */}
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.tickRow,
+                      {
+                        left: Y_AXIS_WIDTH + 2 - X_TICK_WIDTH / 2,
+                        width: plotWidth + X_TICK_WIDTH,
+                      },
+                    ]}
+                  >
+                    {xTicks.map(t => (
+                      <Text key={t.i} style={[styles.tickText, { left: t.left }]}>
+                        {t.text}
+                      </Text>
+                    ))}
+                  </View>
+                </View>
               ) : null}
             </View>
           </CreamCard>
@@ -272,6 +300,7 @@ export default function LedgerStatsScreen() {
 }
 
 const Y_AXIS_WIDTH = 40;
+const X_TICK_WIDTH = 28;
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: LIGHT_THEME.background },
@@ -331,6 +360,18 @@ const styles = StyleSheet.create({
   rankPercent: { fontSize: 12, fontWeight: '700', color: PRIMARY_DEEP, width: 46, textAlign: 'right' },
 
   chartWrap: { width: '100%', maxWidth: '100%', overflow: 'hidden' },
+  chartBox: { position: 'relative' },
+  // 与库内置 x 轴标签行重合（bottom = 54 - 1*18）
+  tickRow: { position: 'absolute', bottom: 36, height: 18 },
+  tickText: {
+    position: 'absolute',
+    top: 0,
+    width: X_TICK_WIDTH,
+    textAlign: 'center',
+    fontSize: 10,
+    lineHeight: 14,
+    color: TEXT_MUTED,
+  },
 
   barsRow: {
     flexDirection: 'row',
