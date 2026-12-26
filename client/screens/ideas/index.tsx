@@ -25,7 +25,7 @@ import { ideas, todos, notes, type Idea } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.54, 210);
+const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.62, 240);
 const CANVAS_MIN_HEIGHT = SCREEN_HEIGHT - 170;
 const CANVAS_BOTTOM_PAD = 150;
 // 碎片上只展示前 5 个字
@@ -78,9 +78,9 @@ const getShardIndex = (id: string): number => {
   return hash % SHARD_IMAGES.length;
 };
 
-// 避免重叠的位置生成（gap 预留了 ±5° 旋转后包围盒的膨胀量）
+// 避免重叠的位置生成（gap 预留了 ±5° 旋转 + 碎片图外扩 12% 的包围盒膨胀量）
 type Rect = { x: number; y: number; width: number; height: number };
-const LAYOUT_GAP = 22;
+const LAYOUT_GAP = 26;
 
 // 碎片卡片尺寸（排布与渲染必须用同一套尺寸；碎片上只显示 5 个字，尺寸不再随内容变化）
 const cardSizeFor = (_content: string) => ({
@@ -220,11 +220,15 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
     const total = 6;
     for (let i = 0; i < total; i++) {
       const angle = seededRandom(idea.id, i) * Math.PI * 2;
-      const radius = cardWidth * (0.3 + seededRandom(idea.id, i + 20) * 0.22);
+      // 碎片本体半径约 0.5 卡片宽，粒子从它外沿开始漂浮
+      const radius = cardWidth * (0.48 + seededRandom(idea.id, i + 20) * 0.16);
       const size = 10 + Math.round(seededRandom(idea.id, i + 40) * 12);
+      const rawLeft = cardWidth / 2 + Math.cos(angle) * radius - size / 2;
+      const rawTop = cardHeight / 2 + Math.sin(angle) * radius - size / 2;
       list.push({
-        left: cardWidth / 2 + Math.cos(angle) * radius - size / 2,
-        top: cardHeight / 2 + Math.sin(angle) * radius - size / 2,
+        // 夹在屏幕内，避免粒子越出视口造成横向溢出
+        left: Math.min(Math.max(rawLeft, 2 - idea.position.x), SCREEN_WIDTH - 2 - size - idea.position.x),
+        top: Math.min(Math.max(rawTop, -cardHeight * 0.2), cardHeight * 1.2),
         size,
         delay: Math.round(seededRandom(idea.id, i + 60) * 2600),
         range: 12 + Math.round(seededRandom(idea.id, i + 80) * 18),
@@ -233,7 +237,7 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
       });
     }
     return list;
-  }, [idea.id, cardWidth, cardHeight]);
+  }, [idea.id, idea.position.x, cardWidth, cardHeight]);
 
   return (
     <TouchableOpacity
@@ -270,7 +274,7 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
         <Image source={HALO_DARK} style={styles.textHalo} resizeMode="contain" />
         <View style={styles.textStack}>
           <Text
-            style={[styles.fragmentContent, { fontSize: Math.round(cardWidth * 0.088) }]}
+            style={[styles.fragmentContent, { fontSize: Math.round(cardWidth * 0.058) }]}
             numberOfLines={1}
           >
             {label}
@@ -543,7 +547,6 @@ export default function IdeasScreen() {
               multiline
               value={newContent}
               onChangeText={setNewContent}
-              autoFocus
               selectionColor={SPACE.cyan}
             />
 
@@ -755,21 +758,21 @@ const styles = StyleSheet.create({
   /* 文字柔光晕底（径向淡出，无硬边） */
   textHalo: {
     position: 'absolute',
-    width: '70%',
-    height: '70%',
+    width: '56%',
+    height: '56%',
     opacity: 0.95,
   },
   textStack: {
     alignItems: 'center',
     justifyContent: 'center',
-    maxWidth: '66%',
+    maxWidth: '52%',
   },
   particle: {
     position: 'absolute',
   },
   fragmentContent: {
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '700',
     letterSpacing: 1,
     color: '#ffffff',
@@ -779,7 +782,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 8,
   },
   fragmentEmotion: {
-    fontSize: 14,
+    fontSize: 12,
     marginTop: 2,
     textAlign: 'center',
   },
