@@ -21,6 +21,7 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { ideas, todos, notes, type Idea } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
+import Space3D from '@/components/Space3D';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.62, 240);
@@ -42,7 +43,6 @@ const SHARD_IMAGES = [
 ];
 
 // 星海深空背景素材
-const STARMAP = require('@/assets/shards/starmap.png');
 const GLOW_CYAN = require('@/assets/shards/glow_cyan.png');
 const GLOW_VIOLET = require('@/assets/shards/glow_violet.png');
 const GLOW_PINK = require('@/assets/shards/glow_pink.png');
@@ -352,7 +352,7 @@ export default function IdeasScreen() {
           locations={[0, 0.35, 0.72, 1]}
           style={StyleSheet.absoluteFill}
         />
-        <Image source={STARMAP} style={styles.starmap} resizeMode="cover" />
+        <Space3D style={StyleSheet.absoluteFill} />
         <Image source={GLOW_VIOLET} style={styles.nebulaTop} resizeMode="cover" />
         <Image source={GLOW_CYAN} style={styles.nebulaBottom} resizeMode="cover" />
         <Image source={GLOW_PINK} style={styles.nebulaMid} resizeMode="cover" />
@@ -520,12 +520,6 @@ const styles = StyleSheet.create({
   bgLayer: {
     ...StyleSheet.absoluteFillObject,
     overflow: 'hidden',
-  },
-  starmap: {
-    ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
-    opacity: 0.85,
   },
   nebulaTop: {
     position: 'absolute',
