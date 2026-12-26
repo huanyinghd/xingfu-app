@@ -21,7 +21,7 @@ import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { ideas, todos, notes, type Idea } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
-import Space3D from '@/components/Space3D';
+import StarField from '@/components/StarField';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.62, 240);
@@ -352,7 +352,7 @@ export default function IdeasScreen() {
           locations={[0, 0.35, 0.72, 1]}
           style={StyleSheet.absoluteFill}
         />
-        <Space3D style={StyleSheet.absoluteFill} />
+        <StarField style={StyleSheet.absoluteFill} />
         <Image source={GLOW_VIOLET} style={styles.nebulaTop} resizeMode="cover" />
         <Image source={GLOW_CYAN} style={styles.nebulaBottom} resizeMode="cover" />
         <Image source={GLOW_PINK} style={styles.nebulaMid} resizeMode="cover" />

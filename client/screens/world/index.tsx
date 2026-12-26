@@ -13,9 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { Feather } from '@expo/vector-icons';
+import Plate3D from '@/components/Plate3D';
 
 const { width: SW, height: SH } = Dimensions.get('window');
 const ITEM = 44; // 物品大小
+const PLATE_SIZE = Math.min(SW * 0.66, 260); // 中间那块三维平板的显示尺寸
 
 // ---- 类型 ----
 type Kind = 'fence' | 'flower' | 'tree';
@@ -304,6 +306,17 @@ export default function WorldScreen() {
         ))}
       </View>
 
+      {/* 三维平板：固定在屏幕中间，拖动可旋转 */}
+      <View style={styles.plateLayer} pointerEvents="box-none">
+        {/* 处于「放置物品」模式时让触摸穿透，避免挡住放置操作 */}
+        <View pointerEvents={selected ? 'none' : 'auto'}>
+          <Plate3D size={PLATE_SIZE} />
+        </View>
+        <View style={styles.plateHint} pointerEvents="none">
+          <Text style={styles.plateHintText}>拖动平板可旋转</Text>
+        </View>
+      </View>
+
       {/* 背包弹窗 */}
       <Modal visible={showBag} transparent animationType="slide">
         <View style={styles.modalOverlay}>
@@ -427,6 +440,27 @@ const styles = StyleSheet.create({
 
   // 画布
   canvas: { flex: 1 },
+
+  // 三维平板层（居中悬浮）
+  plateLayer: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 60,
+  },
+  plateHint: {
+    position: 'absolute',
+    bottom: 28,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.72)',
+  },
+  plateHintText: { fontSize: 11, color: '#8a5a35' },
 
   // 物品
   itemBox: {
