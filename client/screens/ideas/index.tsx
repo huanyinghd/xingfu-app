@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -15,28 +15,52 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { useTheme } from '@/hooks/useXingfu';
 import { EyeCareOverlay } from '@/contexts/EyeCareContext';
 import { ideas, todos, notes, type Idea } from '@/utils/storage';
 import { triggerDrop } from '@/utils/inventory';
-import { getRandomAffirmation } from '@/utils/rewards';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.35, 140);
+const CARD_BASE_SIZE = Math.min(SCREEN_WIDTH * 0.44, 176);
 
-// 碎片图片数组
-const FRAGMENT_IMAGES = [
-  require('@/assets/suipian1.jpeg'),
-  require('@/assets/suipian2.jpeg'),
-  require('@/assets/suipian3.jpeg'),
+// 星辰碎片（透明底 PNG，随机形状 + 离子虹彩）
+const SHARD_IMAGES = [
+  require('@/assets/shards/shard1.png'),
+  require('@/assets/shards/shard2.png'),
+  require('@/assets/shards/shard3.png'),
+  require('@/assets/shards/shard4.png'),
+  require('@/assets/shards/shard5.png'),
+  require('@/assets/shards/shard6.png'),
 ];
 
-// 获取随机碎片图片索引
-const getRandomImageIndex = (id: string): number => {
-  const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return hash % FRAGMENT_IMAGES.length;
+// 星海深空背景素材
+const STARMAP = require('@/assets/shards/starmap.png');
+const GLOW_CYAN = require('@/assets/shards/glow_cyan.png');
+const GLOW_VIOLET = require('@/assets/shards/glow_violet.png');
+const GLOW_PINK = require('@/assets/shards/glow_pink.png');
+const CORE_DARK = require('@/assets/shards/core_dark.png');
+
+// 深空配色
+const SPACE = {
+  bg: '#05070f',
+  deep: '#0a1026',
+  panel: '#0d1730',
+  line: 'rgba(126,186,255,0.22)',
+  cyan: '#7ee2ff',
+  violet: '#a98bff',
+  pink: '#ff8fc4',
+  mint: '#8ff0c4',
+  text: '#e8f1ff',
+  sub: 'rgba(196,216,255,0.62)',
+};
+
+// 根据 id 稳定地选一块碎片（同一灵感永远是同一块）
+const getShardIndex = (id: string): number => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) % 9973;
+  return hash % SHARD_IMAGES.length;
 };
 
 // 避免重叠的位置生成
@@ -46,29 +70,28 @@ const generateNonOverlappingPosition = (
   cardHeight: number,
   maxAttempts: number = 50
 ): { x: number; y: number } => {
-  const padding = 20;
-  const headerHeight = 120;
-  const footerHeight = 100;
-  const availableWidth = SCREEN_WIDTH - cardWidth - padding * 2;
-  const availableHeight = SCREEN_HEIGHT - headerHeight - footerHeight - cardHeight - padding * 2;
+  const padding = 14;
+  const headerHeight = 110;
+  const footerHeight = 110;
+  const availableWidth = Math.max(SCREEN_WIDTH - cardWidth - padding * 2, 10);
+  const availableHeight = Math.max(
+    SCREEN_HEIGHT - headerHeight - footerHeight - cardHeight - padding * 2,
+    10
+  );
 
   for (let i = 0; i < maxAttempts; i++) {
     const x = padding + Math.random() * availableWidth;
     const y = headerHeight + padding + Math.random() * availableHeight;
 
-    // 检查是否与现有卡片重叠
     const overlaps = existingPositions.some(
       (pos) =>
-        Math.abs(pos.x - x) < (pos.width + cardWidth) / 2 + 10 &&
-        Math.abs(pos.y - y) < (pos.height + cardHeight) / 2 + 10
+        Math.abs(pos.x - x) < (pos.width + cardWidth) / 2 + 6 &&
+        Math.abs(pos.y - y) < (pos.height + cardHeight) / 2 + 6
     );
 
-    if (!overlaps) {
-      return { x, y };
-    }
+    if (!overlaps) return { x, y };
   }
 
-  // 如果找不到不重叠的位置，返回随机位置
   return {
     x: padding + Math.random() * availableWidth,
     y: headerHeight + padding + Math.random() * availableHeight,
@@ -81,13 +104,10 @@ interface FragmentCardProps {
 }
 
 const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
-  const imageIndex = getRandomImageIndex(idea.id);
-  const imageUri = [undefined, 'suipian1.jpeg', 'suipian2.jpeg', 'suipian3.jpeg'][imageIndex + 1];
-  
-  // 根据内容长度动态调整卡片大小
+  const shardIndex = getShardIndex(idea.id);
   const contentLength = idea.content.length;
-  const cardWidth = contentLength > 50 ? CARD_BASE_SIZE * 1.2 : CARD_BASE_SIZE;
-  const cardHeight = contentLength > 80 ? CARD_BASE_SIZE * 1.4 : CARD_BASE_SIZE * 1.1;
+  const cardWidth = contentLength > 40 ? CARD_BASE_SIZE * 1.12 : CARD_BASE_SIZE;
+  const cardHeight = contentLength > 70 ? CARD_BASE_SIZE * 1.3 : CARD_BASE_SIZE * 1.05;
 
   return (
     <TouchableOpacity
@@ -104,24 +124,26 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
       onPress={onPress}
       activeOpacity={0.85}
     >
-      {/* 图片背景 */}
+      {/* 离子辉光（碎片背后） */}
       <Image
-        source={FRAGMENT_IMAGES[imageIndex]}
-        style={styles.fragmentImage}
+        source={shardIndex % 2 === 0 ? GLOW_CYAN : GLOW_VIOLET}
+        style={styles.cardGlow}
         resizeMode="cover"
+       
       />
-      
-      {/* 磨砂玻璃遮罩 */}
-      <View style={styles.fragmentOverlay}>
-        {/* 内容 */}
-        <Text style={styles.fragmentContent} numberOfLines={6}>
+
+      {/* 星辰碎片本体（透明底 PNG） */}
+      <Image source={SHARD_IMAGES[shardIndex]} style={styles.shardImage} resizeMode="contain" />
+
+      {/* 碎片核心暗场，保证文字可读 */}
+      <Image source={CORE_DARK} style={styles.coreScrim} resizeMode="cover" />
+
+      {/* 文字：对齐碎片中心 */}
+      <View style={styles.cardTextWrap}>
+        <Text style={styles.fragmentContent} numberOfLines={5}>
           {idea.content}
         </Text>
-        
-        {/* 心情图标 */}
-        {idea.emotion && (
-          <Text style={styles.fragmentEmotion}>{idea.emotion}</Text>
-        )}
+        {idea.emotion ? <Text style={styles.fragmentEmotion}>{idea.emotion}</Text> : null}
       </View>
     </TouchableOpacity>
   );
@@ -130,7 +152,6 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
 export default function IdeasScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
-  const { isDark, colors } = useTheme();
 
   const [ideasList, setIdeasList] = useState<Idea[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -139,17 +160,29 @@ export default function IdeasScreen() {
 
   const loadIdeas = useCallback(async () => {
     const data = await ideas.getAll();
-    // 确保每个灵感都有位置
+    // 顺序排布：缺失坐标或与已有碎片重叠的，重新分配一个不重叠的位置
+    const placed: { x: number; y: number; width: number; height: number }[] = [];
+    const changed: { id: string; position: { x: number; y: number } }[] = [];
     const ideasWithPositions = data.map((idea) => {
-      if (!idea.position || idea.position.x === undefined) {
-        const existingPositions = data
-          .filter((i) => i.id !== idea.id && i.position)
-          .map((i) => ({ ...i.position!, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE }));
-        const pos = generateNonOverlappingPosition(existingPositions, CARD_BASE_SIZE, CARD_BASE_SIZE);
-        ideas.update(idea.id, { position: pos });
-        return { ...idea, position: pos };
+      const pos = idea.position && idea.position.x !== undefined ? idea.position : null;
+      const overlaps =
+        !pos ||
+        placed.some(
+          (p) =>
+            Math.abs(p.x - pos.x) < (p.width + CARD_BASE_SIZE) / 2 + 6 &&
+            Math.abs(p.y - pos.y) < (p.height + CARD_BASE_SIZE) / 2 + 6
+        );
+      if (overlaps) {
+        const nextPos = generateNonOverlappingPosition(placed, CARD_BASE_SIZE, CARD_BASE_SIZE);
+        placed.push({ ...nextPos, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE });
+        changed.push({ id: idea.id, position: nextPos });
+        return { ...idea, position: nextPos };
       }
+      placed.push({ ...pos!, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE });
       return idea;
+    });
+    changed.forEach((c) => {
+      ideas.update(c.id, { position: c.position });
     });
     setIdeasList(ideasWithPositions);
   }, []);
@@ -158,7 +191,6 @@ export default function IdeasScreen() {
     loadIdeas();
   }, [loadIdeas]);
 
-  // 返回按钮处理
   useEffect(() => {
     const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
       if (modalVisible) {
@@ -173,20 +205,15 @@ export default function IdeasScreen() {
 
   const handleAddIdea = async () => {
     if (!newContent.trim()) return;
-    
+
     const existingPositions = ideasList
       .filter((i) => i.position)
       .map((i) => ({ ...i.position!, width: CARD_BASE_SIZE, height: CARD_BASE_SIZE }));
     const position = generateNonOverlappingPosition(existingPositions, CARD_BASE_SIZE, CARD_BASE_SIZE);
-    
+
     await ideas.create(newContent, 'rectangle', position);
-    
-    // 触发掉落
-    const dropResult = await triggerDrop('create_idea');
-    if (dropResult.dropped) {
-      // 显示奖励提示
-    }
-    
+    await triggerDrop('create_idea');
+
     setNewContent('');
     setModalVisible(false);
     loadIdeas();
@@ -194,7 +221,7 @@ export default function IdeasScreen() {
 
   const handleUpdateIdea = async () => {
     if (!editingIdea || !newContent.trim()) return;
-    
+
     await ideas.update(editingIdea.id, { content: newContent });
     setEditingIdea(null);
     setNewContent('');
@@ -231,45 +258,59 @@ export default function IdeasScreen() {
     loadIdeas();
   };
 
+  const openCreate = () => {
+    setEditingIdea(null);
+    setNewContent('');
+    setModalVisible(true);
+  };
+
+  const countLabel = useMemo(() => `${ideasList.length} 片星尘`, [ideasList.length]);
+
   return (
     <View style={styles.container}>
-      {/* 顶部渐变背景 - 原木奶油风 */}
-      <LinearGradient
-        colors={isDark 
-          ? ['#3D3224', '#2C2418', '#2C2418']  // 夜间：深木色
-          : ['#fbf6ee', '#f6edde', '#f6edde']}  // 白天：奶油色
-        style={styles.headerGradient}
-      >
-        {/* 标题栏 */}
-        <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Feather name="chevron-left" size={28} color={colors.foreground} />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>
-            捕捉灵感
-          </Text>
-          <View style={styles.placeholder} />
-        </View>
-      </LinearGradient>
+      <StatusBar style="light" />
 
-      {/* 画布区域 */}
+      {/* ---------- 星海深空背景 ---------- */}
+      <View style={styles.bgLayer} pointerEvents="none">
+        <LinearGradient
+          colors={['#04060e', '#0a1130', '#150e2c', '#06080f']}
+          locations={[0, 0.35, 0.72, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <Image source={STARMAP} style={styles.starmap} resizeMode="cover" />
+        <Image source={GLOW_VIOLET} style={styles.nebulaTop} resizeMode="cover" />
+        <Image source={GLOW_CYAN} style={styles.nebulaBottom} resizeMode="cover" />
+        <Image source={GLOW_PINK} style={styles.nebulaMid} resizeMode="cover" />
+      </View>
+
+      {/* ---------- 顶部栏 ---------- */}
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.7}>
+          <Feather name="chevron-left" size={24} color={SPACE.text} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>灵感碎片</Text>
+          <Text style={styles.headerSub}>{countLabel}</Text>
+        </View>
+        <TouchableOpacity style={styles.headerAction} onPress={openCreate} activeOpacity={0.7}>
+          <Feather name="plus" size={20} color={SPACE.cyan} />
+        </TouchableOpacity>
+      </View>
+
+      {/* ---------- 碎片星域 ---------- */}
       <ScrollView
         style={styles.canvas}
-        contentContainerStyle={[styles.canvasContent, { paddingBottom: insets.bottom + 120 }]}
+        contentContainerStyle={[
+          styles.canvasContent,
+          { minHeight: SCREEN_HEIGHT - 180, paddingBottom: insets.bottom + 130 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {ideasList.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>✨</Text>
-            <Text style={[styles.emptyText, { color: colors.muted }]}>
-              还没有灵感呢
-            </Text>
-            <Text style={[styles.emptyHint, { color: colors.muted }]}>
-              点击右上角 + 记录你的第一个灵感
-            </Text>
+            <Image source={SHARD_IMAGES[0]} style={styles.emptyShard} resizeMode="contain" />
+            <Text style={styles.emptyText}>星域还很安静</Text>
+            <Text style={styles.emptyHint}>点右上角 ＋ 捕获第一片星尘</Text>
           </View>
         ) : (
           ideasList.map((idea) => (
@@ -286,110 +327,106 @@ export default function IdeasScreen() {
         )}
       </ScrollView>
 
-      {/* 固定添加按钮 */}
-      <TouchableOpacity 
-        style={[styles.floatingAddButton, { bottom: insets.bottom + 30 }]}
-        onPress={() => {
-          setEditingIdea(null);
-          setNewContent('');
-          setModalVisible(true);
-        }}
-        activeOpacity={0.8}
+      {/* ---------- 捕获按钮 ---------- */}
+      <TouchableOpacity
+        style={[styles.floatingAddButton, { bottom: insets.bottom + 26 }]}
+        onPress={openCreate}
+        activeOpacity={0.85}
       >
+        <View style={styles.fabGlow} />
         <LinearGradient
-          colors={['#b07b4f', '#f3e6d3']}
+          colors={['#5ee0ff', '#8f8bff', '#b07bff']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.addButtonGradient}
         >
-          <Feather name="plus" size={28} color="#FFF" />
+          <Feather name="plus" size={26} color="#04060e" />
         </LinearGradient>
       </TouchableOpacity>
 
-      {/* 编辑弹窗 - 更低的透明度 */}
+      {/* ---------- 捕获 / 编辑弹窗 ---------- */}
       <Modal
         visible={modalVisible}
         animationType="slide"
-        transparent={true}
+        transparent
         onRequestClose={() => setModalVisible(false)}
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalContainer}
         >
-          <TouchableOpacity 
-            style={styles.modalBackdrop} 
+          <TouchableOpacity
+            style={styles.modalBackdrop}
             activeOpacity={1}
             onPress={() => setModalVisible(false)}
           />
-          
-          <View style={[
-            styles.modalContent, 
-            { backgroundColor: 'rgba(255, 255, 255, 0.98)' }
-          ]}>
+
+          <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: '#3e2e20' }]}>
-                {editingIdea ? '编辑灵感' : '记录灵感'}
-              </Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Feather name="x" size={24} color="#9a8674" />
+              <Text style={styles.modalTitle}>{editingIdea ? '编辑碎片' : '捕获灵感'}</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={8}>
+                <Feather name="x" size={22} color={SPACE.sub} />
               </TouchableOpacity>
             </View>
 
             <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: '#f6edde',
-                  color: '#3e2e20',
-                  borderColor: '##eadcc8',
-                }
-              ]}
-              placeholder="写下你的灵感..."
-              placeholderTextColor="#9a8674"
+              style={styles.input}
+              placeholder="写下此刻闪过的念头..."
+              placeholderTextColor="rgba(180,200,235,0.45)"
               multiline
               value={newContent}
               onChangeText={setNewContent}
               autoFocus
+              selectionColor={SPACE.cyan}
             />
 
             <View style={styles.modalActions}>
               {editingIdea ? (
                 <>
                   <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: '#FEE2E2' }]}
+                    style={[styles.actionButton, styles.dangerButton]}
                     onPress={handleDeleteIdea}
                   >
-                    <Feather name="trash-2" size={18} color="#c96f5b" />
-                    <Text style={[styles.actionButtonText, { color: '#c96f5b' }]}>删除</Text>
+                    <Feather name="trash-2" size={17} color={SPACE.pink} />
+                    <Text style={[styles.actionButtonText, { color: SPACE.pink }]}>删除</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: '#DBEAFE' }]}
+                    style={[styles.actionButton, styles.cyanButton]}
                     onPress={handleExpandToNote}
                   >
-                    <Feather name="file-text" size={18} color="#7b9e6b" />
-                    <Text style={[styles.actionButtonText, { color: '#7b9e6b' }]}>扩展笔记</Text>
+                    <Feather name="file-text" size={17} color={SPACE.cyan} />
+                    <Text style={[styles.actionButtonText, { color: SPACE.cyan }]}>扩展笔记</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: '#D1FAE5' }]}
+                    style={[styles.actionButton, styles.mintButton]}
                     onPress={handleConvertToTodo}
                   >
-                    <Feather name="check-square" size={18} color="#8fae7f" />
-                    <Text style={[styles.actionButtonText, { color: '#8fae7f' }]}>转待办</Text>
+                    <Feather name="check-square" size={17} color={SPACE.mint} />
+                    <Text style={[styles.actionButtonText, { color: SPACE.mint }]}>转待办</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionButton, styles.primaryButton]}
-                    onPress={handleUpdateIdea}
-                  >
-                    <Feather name="check" size={18} color="#FFF" />
-                    <Text style={styles.primaryButtonText}>保存</Text>
+                  <TouchableOpacity style={styles.primaryButton} onPress={handleUpdateIdea}>
+                    <LinearGradient
+                      colors={['#5ee0ff', '#8f8bff']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.primaryButtonInner}
+                    >
+                      <Feather name="check" size={17} color="#04060e" />
+                      <Text style={styles.primaryButtonText}>保存</Text>
+                    </LinearGradient>
                   </TouchableOpacity>
                 </>
               ) : (
-                <TouchableOpacity
-                  style={[styles.actionButton, styles.primaryButton, { flex: 1 }]}
-                  onPress={handleAddIdea}
-                >
-                  <Feather name="zap" size={18} color="#FFF" />
-                  <Text style={styles.primaryButtonText}>记录灵感</Text>
+                <TouchableOpacity style={styles.primaryButton} onPress={handleAddIdea}>
+                  <LinearGradient
+                    colors={['#5ee0ff', '#8f8bff']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.primaryButtonInner}
+                  >
+                    <Feather name="zap" size={17} color="#04060e" />
+                    <Text style={styles.primaryButtonText}>捕获这片星尘</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
               )}
             </View>
@@ -404,149 +441,241 @@ export default function IdeasScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: SPACE.bg,
   },
-  headerGradient: {
-    paddingBottom: 15,
+
+  /* 背景 */
+  bgLayer: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: 'hidden',
   },
+  starmap: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+    opacity: 0.85,
+  },
+  nebulaTop: {
+    position: 'absolute',
+    top: -130,
+    right: -140,
+    width: 380,
+    height: 380,
+    opacity: 0.5,
+  },
+  nebulaBottom: {
+    position: 'absolute',
+    bottom: -160,
+    left: -150,
+    width: 420,
+    height: 420,
+    opacity: 0.4,
+  },
+  nebulaMid: {
+    position: 'absolute',
+    top: '34%',
+    left: -160,
+    width: 300,
+    height: 300,
+    opacity: 0.24,
+  },
+
+  /* 顶部栏 */
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingBottom: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(126,186,255,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(126,186,255,0.20)',
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '700',
+    color: SPACE.text,
+    letterSpacing: 2,
+    textShadowColor: 'rgba(126,226,255,0.55)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
-  placeholder: {
-    width: 40,
+  headerSub: {
+    fontSize: 11,
+    color: SPACE.sub,
+    marginTop: 3,
+    letterSpacing: 1,
   },
+  headerAction: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(126,226,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(126,226,255,0.30)',
+  },
+
+  /* 星域画布 */
   canvas: {
     flex: 1,
   },
   canvasContent: {
     flexGrow: 1,
-    minHeight: SCREEN_HEIGHT - 200,
+    position: 'relative',
   },
   emptyState: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 150,
+    paddingBottom: 60,
   },
-  emptyEmoji: {
-    fontSize: 64,
-    marginBottom: 16,
+  emptyShard: {
+    width: 180,
+    height: 180,
+    opacity: 0.9,
   },
   emptyText: {
-    fontSize: 18,
-    fontWeight: '500',
-    marginBottom: 8,
+    fontSize: 16,
+    fontWeight: '600',
+    color: SPACE.text,
+    marginTop: 8,
+    letterSpacing: 1.5,
   },
   emptyHint: {
-    fontSize: 14,
+    fontSize: 12,
+    color: SPACE.sub,
+    marginTop: 8,
+    letterSpacing: 0.5,
   },
+
+  /* 碎片卡片 */
   fragmentCard: {
     position: 'absolute',
-    borderRadius: 20,
-    overflow: 'hidden',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#b07b4f',  // 温暖棕色阴影
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 8,
-      },
-    }),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  fragmentImage: {
+  cardGlow: {
+    position: 'absolute',
+    width: '150%',
+    height: '150%',
+    opacity: 0.42,
+  },
+  shardImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 20,
   },
-  fragmentOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-    borderRadius: 20,
-    padding: 12,
-    justifyContent: 'flex-end',
+  coreScrim: {
+    position: 'absolute',
+    width: '62%',
+    height: '62%',
+    opacity: 0.55,
+  },
+  cardTextWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: '20%',
   },
   fragmentContent: {
     fontSize: 13,
     lineHeight: 18,
-    color: '#3e2e20',
-    fontWeight: '500',
-    textShadowColor: 'rgba(255, 255, 255, 0.8)',
+    fontWeight: '600',
+    color: '#f2f8ff',
+    textAlign: 'center',
+    textShadowColor: 'rgba(2,6,18,0.9)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    textShadowRadius: 6,
   },
   fragmentEmotion: {
-    fontSize: 20,
-    marginTop: 6,
-    textAlign: 'right',
+    fontSize: 16,
+    marginTop: 4,
+    textAlign: 'center',
   },
+
+  /* 悬浮捕获按钮 */
   floatingAddButton: {
     position: 'absolute',
-    right: 20,
-    borderRadius: 28,
-    overflow: 'hidden',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#b07b4f',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 8,
-      },
-    }),
-  },
-  addButtonGradient: {
-    width: 56,
-    height: 56,
+    right: 26,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fabGlow: {
+    position: 'absolute',
+    left: -25,
+    top: -25,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    backgroundColor: 'rgba(126,226,255,0.16)',
+  },
+  addButtonGradient: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(210,240,255,0.55)',
+  },
+
+  /* 弹窗 */
   modalContainer: {
     flex: 1,
     justifyContent: 'flex-end',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(3,6,16,0.62)',
   },
   modalContent: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: SPACE.panel,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    borderColor: SPACE.line,
     padding: 20,
-    paddingBottom: 34,
+    paddingBottom: 32,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
+    color: SPACE.text,
+    letterSpacing: 1.5,
   },
   input: {
+    backgroundColor: 'rgba(126,186,255,0.07)',
     borderWidth: 1,
-    borderRadius: 12,
+    borderColor: 'rgba(126,186,255,0.22)',
+    borderRadius: 16,
     padding: 16,
-    fontSize: 16,
+    fontSize: 15,
+    lineHeight: 22,
+    color: SPACE.text,
     minHeight: 120,
     textAlignVertical: 'top',
   },
@@ -554,26 +683,51 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginTop: 20,
+    marginTop: 18,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     gap: 6,
+    borderWidth: 1,
   },
   actionButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  dangerButton: {
+    backgroundColor: 'rgba(255,143,196,0.12)',
+    borderColor: 'rgba(255,143,196,0.32)',
+  },
+  cyanButton: {
+    backgroundColor: 'rgba(126,226,255,0.12)',
+    borderColor: 'rgba(126,226,255,0.32)',
+  },
+  mintButton: {
+    backgroundColor: 'rgba(143,240,196,0.12)',
+    borderColor: 'rgba(143,240,196,0.32)',
   },
   primaryButton: {
-    backgroundColor: '#b07b4f',
+    flex: 1,
+    minWidth: 120,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  primaryButtonInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
   },
   primaryButtonText: {
-    color: '#FFF',
+    color: '#04060e',
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
 });

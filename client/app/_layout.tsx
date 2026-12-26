@@ -56,6 +56,7 @@ export default function RootLayout() {
           name="ideas" 
           options={{ 
             title: "灵感碎片",
+            headerShown: false,
           }} 
         />
         <Stack.Screen 
