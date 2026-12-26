@@ -12,8 +12,6 @@ import {
   Platform,
   KeyboardAvoidingView,
   BackHandler,
-  Animated,
-  Easing,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
@@ -31,16 +29,16 @@ const CANVAS_BOTTOM_PAD = 150;
 // 碎片上只展示前 5 个字
 const LABEL_MAX_CHARS = 5;
 
-// 星辰碎片（透明底 PNG，随机形状 + 离子虹彩）
+// 星辰碎片（透明底，随机形状 + 离子虹彩）
 const SHARD_IMAGES = [
-  require('@/assets/shards/shard1.png'),
-  require('@/assets/shards/shard2.png'),
-  require('@/assets/shards/shard3.png'),
-  require('@/assets/shards/shard4.png'),
-  require('@/assets/shards/shard5.png'),
-  require('@/assets/shards/shard6.png'),
-  require('@/assets/shards/shard7.png'),
-  require('@/assets/shards/shard8.png'),
+  require('@/assets/shards/shard1.webp'),
+  require('@/assets/shards/shard2.webp'),
+  require('@/assets/shards/shard3.webp'),
+  require('@/assets/shards/shard4.webp'),
+  require('@/assets/shards/shard5.webp'),
+  require('@/assets/shards/shard6.webp'),
+  require('@/assets/shards/shard7.webp'),
+  require('@/assets/shards/shard8.webp'),
 ];
 
 // 星海深空背景素材
@@ -48,14 +46,8 @@ const STARMAP = require('@/assets/shards/starmap.png');
 const GLOW_CYAN = require('@/assets/shards/glow_cyan.png');
 const GLOW_VIOLET = require('@/assets/shards/glow_violet.png');
 const GLOW_PINK = require('@/assets/shards/glow_pink.png');
-// 文字光晕底 + 漂浮粒子
+// 文字光晕底
 const HALO_DARK = require('@/assets/shards/halo_dark.png');
-const SPARKS = [
-  require('@/assets/shards/spark_cyan.png'),
-  require('@/assets/shards/spark_violet.png'),
-  require('@/assets/shards/spark_pink.png'),
-  require('@/assets/shards/spark_mint.png'),
-];
 
 // 深空配色
 const SPACE = {
@@ -135,7 +127,7 @@ interface FragmentCardProps {
   onPress: () => void;
 }
 
-// 稳定伪随机（同一碎片每次渲染的粒子分布保持一致）
+// 稳定伪随机（同一碎片每次渲染保持一致）
 const seededRandom = (seed: string, index: number): number => {
   let h = 7;
   for (let i = 0; i < seed.length; i++) {
@@ -143,67 +135,6 @@ const seededRandom = (seed: string, index: number): number => {
   }
   const v = Math.sin(h * 0.017 + index * 12.9898) * 43758.5453;
   return v - Math.floor(v);
-};
-
-interface GlowParticleProps {
-  left: number;
-  top: number;
-  size: number;
-  delay: number;
-  range: number;
-  drift: number;
-  tint: number;
-}
-
-// 漂浮发光粒子（每个粒子独立动画，必须定义为顶层组件）
-const GlowParticle: React.FC<GlowParticleProps> = ({ left, top, size, delay, range, drift, tint }) => {
-  const [progress] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    const useNative = Platform.OS !== 'web';
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(progress, {
-          toValue: 1,
-          duration: 2600 + Math.round(range * 40),
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: useNative,
-        }),
-        Animated.timing(progress, {
-          toValue: 0,
-          duration: 2200 + Math.round(range * 30),
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: useNative,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [progress, delay, range]);
-
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -range] });
-  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [0, drift] });
-  const opacity = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 0] });
-  const scale = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.6, 1, 0.7] });
-
-  return (
-    <Animated.Image
-      source={SPARKS[tint % SPARKS.length]}
-      resizeMode="contain"
-      style={[
-        styles.particle,
-        {
-          left,
-          top,
-          width: size,
-          height: size,
-          opacity,
-          transform: [{ translateY }, { translateX }, { scale }],
-        },
-      ]}
-    />
-  );
 };
 
 const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
@@ -214,30 +145,6 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
   const label = idea.content.length > LABEL_MAX_CHARS
     ? `${idea.content.slice(0, LABEL_MAX_CHARS)}…`
     : idea.content;
-
-  const particles = useMemo(() => {
-    const list: GlowParticleProps[] = [];
-    const total = 6;
-    for (let i = 0; i < total; i++) {
-      const angle = seededRandom(idea.id, i) * Math.PI * 2;
-      // 碎片本体半径约 0.5 卡片宽，粒子从它外沿开始漂浮
-      const radius = cardWidth * (0.48 + seededRandom(idea.id, i + 20) * 0.16);
-      const size = 10 + Math.round(seededRandom(idea.id, i + 40) * 12);
-      const rawLeft = cardWidth / 2 + Math.cos(angle) * radius - size / 2;
-      const rawTop = cardHeight / 2 + Math.sin(angle) * radius - size / 2;
-      list.push({
-        // 夹在屏幕内，避免粒子越出视口造成横向溢出
-        left: Math.min(Math.max(rawLeft, 2 - idea.position.x), SCREEN_WIDTH - 2 - size - idea.position.x),
-        top: Math.min(Math.max(rawTop, -cardHeight * 0.2), cardHeight * 1.2),
-        size,
-        delay: Math.round(seededRandom(idea.id, i + 60) * 2600),
-        range: 12 + Math.round(seededRandom(idea.id, i + 80) * 18),
-        drift: (seededRandom(idea.id, i + 100) - 0.5) * 16,
-        tint: i % SPARKS.length,
-      });
-    }
-    return list;
-  }, [idea.id, idea.position.x, cardWidth, cardHeight]);
 
   return (
     <TouchableOpacity
@@ -261,13 +168,8 @@ const FragmentCard: React.FC<FragmentCardProps> = ({ idea, onPress }) => {
         resizeMode="cover"
       />
 
-      {/* 星辰碎片本体（透明底 PNG） */}
+      {/* 星辰碎片本体（透明底） */}
       <Image source={SHARD_IMAGES[shardIndex]} style={styles.shardImage} resizeMode="contain" />
-
-      {/* 碎片周围的漂浮发光粒子 */}
-      {particles.map((particle, index) => (
-        <GlowParticle key={index} {...particle} />
-      ))}
 
       {/* 文字：对齐碎片中心，用柔光晕做底（无硬边） */}
       <View style={styles.cardTextWrap}>
@@ -766,9 +668,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     maxWidth: '52%',
-  },
-  particle: {
-    position: 'absolute',
   },
   fragmentContent: {
     fontSize: 14,
