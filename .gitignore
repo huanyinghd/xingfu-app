@@ -102,3 +102,8 @@ node-compile-cache/
 .codegraph
 xingfu-app.apk
 client/android/
+
+# 安卓安装包（构建产物，不入库；通过下载页分发）
+*.apk
+*.aab
+*.ipa
