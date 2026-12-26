@@ -15,6 +15,7 @@ import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
 import { LineChart } from 'react-native-gifted-charts';
 import { ledger, ledgerBudget, LedgerRecord } from '@/utils/storage';
+import { emojiForCategory } from '@/utils/ledgerCategories';
 import {
   LedgerPage,
   Card,
@@ -54,6 +55,7 @@ export default function LedgerMonthlyScreen() {
   const [budget, setBudget] = useState(3000);
   const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
   const [budgetModalVisible, setBudgetModalVisible] = useState(false);
+  const [chartWidth, setChartWidth] = useState(0);
   const [budgetInput, setBudgetInput] = useState('');
 
   const load = useCallback(async () => {
@@ -85,9 +87,16 @@ export default function LedgerMonthlyScreen() {
     load();
   };
 
+  // x 轴标签稀疏化：每 7 天一个，末位标签与已显示标签至少间隔 3 天
+  const labelIdx = new Set<number>();
+  for (let i = 0; i < stats.dailyTrend.length; i += 7) labelIdx.add(i);
+  const lastIdx = stats.dailyTrend.length - 1;
+  const maxLabeled = labelIdx.size > 0 ? Math.max(...Array.from(labelIdx)) : 0;
+  if (lastIdx - maxLabeled >= 3) labelIdx.add(lastIdx);
+
   const lineData = stats.dailyTrend.map((d, i) => ({
     value: d.value,
-    label: i % 5 === 0 || i === stats.dailyTrend.length - 1 ? d.label : '',
+    label: labelIdx.has(i) ? d.label : '',
   }));
 
   return (
@@ -201,7 +210,7 @@ export default function LedgerMonthlyScreen() {
             </Text>
             {stats.bigExpenses.map(e => (
               <View key={e.record.id} style={styles.bigRow}>
-                <CategoryChip icon={e.record.categoryIcon} color={e.record.categoryColor} size={36} />
+                <CategoryChip icon={e.record.categoryIcon} color={e.record.categoryColor} emoji={emojiForCategory(e.record.categoryId)} size={36} />
                 <View style={styles.bigInfo}>
                   <Text style={styles.bigName}>{e.record.categoryName}</Text>
                   <Text style={styles.bigMeta}>
@@ -247,26 +256,39 @@ export default function LedgerMonthlyScreen() {
 
       {/* 每日趋势 */}
       <SectionTitle>每日支出趋势</SectionTitle>
-      <Card>
-        <LineChart
-          data={lineData}
-          height={190}
-          thickness={2.5}
-          color="#e8a05c"
-          dataPointsColor="#e8a05c"
-          hideDataPoints={false}
-          noOfSections={4}
-          yAxisColor="#eadcc8"
-          xAxisColor="#eadcc8"
-          yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
-          xAxisLabelTextStyle={{ color: '#9a8674', fontSize: 9 }}
-          yAxisLabelWidth={40}
-          adjustToWidth
-          disableScroll
-          isAnimated
-          rulesType="solid"
-          rulesColor="#f6edde"
-        />
+      <Card style={{ paddingHorizontal: 12 }}>
+        <View
+          style={styles.chartWrap}
+          onLayout={e => {
+            const w = Math.floor(e.nativeEvent.layout.width);
+            if (w > 0 && w !== chartWidth) setChartWidth(w);
+          }}
+        >
+          {chartWidth > 0 ? (
+            <LineChart
+              data={lineData}
+              width={Math.max(chartWidth - Y_AXIS_WIDTH - 8, 80)}
+              height={190}
+              thickness={2.5}
+              color="#e8a05c"
+              dataPointsColor="#e8a05c"
+              hideDataPoints={false}
+              noOfSections={4}
+              yAxisColor="#eadcc8"
+              xAxisColor="#eadcc8"
+              yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
+              xAxisLabelTextStyle={{ color: '#9a8674', fontSize: 9, width: 34, textAlign: 'center' }}
+              yAxisLabelWidth={Y_AXIS_WIDTH}
+              initialSpacing={8}
+              endSpacing={8}
+              adjustToWidth
+              disableScroll
+              isAnimated
+              rulesType="solid"
+              rulesColor="#f6edde"
+            />
+          ) : null}
+        </View>
       </Card>
 
       {/* 预算编辑弹窗 */}
@@ -299,7 +321,11 @@ export default function LedgerMonthlyScreen() {
   );
 }
 
+const Y_AXIS_WIDTH = 40;
+
 const styles = StyleSheet.create({
+  chartWrap: { width: '100%', maxWidth: '100%', overflow: 'hidden' },
+
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',

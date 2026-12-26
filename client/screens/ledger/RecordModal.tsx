@@ -27,21 +27,13 @@ import {
   LedgerCategory,
   groupCategories,
   getCategoryById,
+  emojiForCategory,
+  emojiForGroup,
 } from '@/utils/ledgerCategories';
 import { EXPENSE_COLOR, INCOME_COLOR, TEXT_MAIN, TEXT_MUTED } from '@/components/ledger-ui';
 import { LIGHT_THEME, RADIUS, SHADOW } from '@/utils/theme';
 
 const C = LIGHT_THEME;
-
-/** 一级分组 emoji（与首页一致） */
-const GROUP_EMOJI: Record<string, string> = {
-  clothing: '👕',
-  food: '🍜',
-  housing: '🏠',
-  transport: '🚌',
-  other: '📦',
-  income: '💰',
-};
 
 interface RecordModalProps {
   visible: boolean;
@@ -69,11 +61,7 @@ const CategoryTile: React.FC<{
     style={[styles.tile, selected && styles.tileActive]}
     onPress={onPress}
   >
-    <Feather
-      name={category.icon as any}
-      size={19}
-      color={selected ? C.primaryDeep : C.muted}
-    />
+    <Text style={styles.tileEmoji}>{category.emoji || emojiForCategory(category.id)}</Text>
     <Text
       style={[styles.tileName, selected && { color: C.primaryDeep, fontWeight: '700' }]}
       numberOfLines={1}
@@ -201,7 +189,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
 
             <ScrollView
               style={styles.body}
-              contentContainerStyle={{ paddingBottom: 20 }}
+              contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -239,11 +227,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
                         style={[styles.recentChip, categoryId === c.id && styles.recentChipActive]}
                         onPress={() => setCategoryId(c.id)}
                       >
-                        <Feather
-                          name={c.icon as any}
-                          size={14}
-                          color={categoryId === c.id ? C.primaryDeep : C.muted}
-                        />
+                        <Text style={styles.recentChipEmoji}>{c.emoji || '📦'}</Text>
                         <Text
                           style={[
                             styles.recentChipText,
@@ -274,7 +258,7 @@ const RecordModal: React.FC<RecordModalProps> = ({
                         }
                       }}
                     >
-                      <Text style={styles.groupEmoji}>{GROUP_EMOJI[g.group.id] || '📦'}</Text>
+                      <Text style={styles.groupEmoji}>{g.group.emoji || emojiForGroup(g.group.id)}</Text>
                       <Text
                         style={[styles.groupName, active && { color: C.primaryDeep, fontWeight: '700' }]}
                         numberOfLines={1}
@@ -463,6 +447,7 @@ const styles = StyleSheet.create({
     maxWidth: 488,
     alignSelf: 'center',
     paddingTop: 14,
+    overflow: 'hidden',
     ...SHADOW.float,
   },
   panelHeader: {
@@ -502,7 +487,8 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: 15, fontWeight: '600', color: C.muted },
   segmentTextActive: { color: '#fffdf8', fontWeight: '800' },
 
-  body: { paddingHorizontal: 20 },
+  body: { flex: 1, width: '100%', maxWidth: '100%' },
+  bodyContent: { paddingHorizontal: 20, paddingBottom: 20 },
 
   /* 金额 */
   amountRow: {
@@ -511,10 +497,18 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 6,
     gap: 8,
+    width: '100%',
+    maxWidth: '100%',
+    overflow: 'hidden',
   },
-  amountPrefix: { fontSize: 26, fontWeight: '700', marginBottom: 8 },
+  amountPrefix: { fontSize: 26, fontWeight: '700', marginBottom: 8, flexShrink: 0 },
   amountInput: {
     flex: 1,
+    flexShrink: 1,
+    flexGrow: 1,
+    minWidth: 0,
+    width: 0,
+    maxWidth: '100%',
     fontSize: 42,
     fontWeight: '800',
     color: TEXT_MAIN,
@@ -556,6 +550,8 @@ const styles = StyleSheet.create({
   },
   groupTileActive: { backgroundColor: C.primarySoft, borderColor: C.primary },
   groupEmoji: { fontSize: 22 },
+  tileEmoji: { fontSize: 20 },
+  recentChipEmoji: { fontSize: 13 },
   groupName: { fontSize: 12, color: C.muted, fontWeight: '600' },
 
   /* 二级分类 */

@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { emojiForCategory } from '@/utils/ledgerCategories';
 import { LedgerRecord, LedgerRecordType } from '@/utils/storage';
 
 /** 金额格式化：千分位 + 两位小数 */
@@ -82,6 +83,8 @@ export interface CategorySlice {
   name: string;
   color: string;
   icon: string;
+  /** 分类 emoji（由 categoryId 反查，找不到时回退 📦） */
+  emoji: string;
   value: number;
   percent: number;
 }
@@ -111,6 +114,7 @@ export const categoryBreakdown = (
       name: v.name,
       color: v.color,
       icon: v.icon,
+      emoji: emojiForCategory(categoryId),
       value: Math.round(v.value * 100) / 100,
       percent: total > 0 ? Math.round((v.value / total) * 1000) / 10 : 0,
     }))

@@ -76,6 +76,7 @@ export default function LedgerStatsScreen() {
   const insets = useSafeAreaInsets();
   const [records, setRecords] = useState<LedgerRecord[]>([]);
   const [customCategories, setCustomCategories] = useState<LedgerCustomCategory[]>([]);
+  const [chartWidth, setChartWidth] = useState(0);
   const [monthKey, setMonthKey] = useState(dayjs().format('YYYY-MM'));
 
   const load = useCallback(async () => {
@@ -97,9 +98,16 @@ export default function LedgerStatsScreen() {
   const breakdown = categoryBreakdown(inRange, 'expense');
   const isCurrentMonth = monthKey === dayjs().format('YYYY-MM');
 
+  // x 轴标签稀疏化：每 7 天显示一个（1/8/15/22/29），并保证最后一天有标签且不重叠
+  const labelIdx = new Set<number>();
+  for (let i = 0; i < trend.length; i += 7) labelIdx.add(i);
+  const lastDayIdx = trend.length - 1;
+  const maxLabeled = labelIdx.size > 0 ? Math.max(...Array.from(labelIdx)) : 0;
+  if (lastDayIdx - maxLabeled >= 3) labelIdx.add(lastDayIdx);
+
   const lineData = trend.map((d, i) => ({
     value: d.value,
-    label: i % 5 === 0 || i === trend.length - 1 ? d.label : '',
+    label: labelIdx.has(i) ? d.label : '',
   }));
 
   // 近 12 个月支出趋势
@@ -192,7 +200,7 @@ export default function LedgerStatsScreen() {
                   key={c.categoryId}
                   style={[styles.rankRow, idx > 0 && styles.rankRowBorder]}
                 >
-                  <CategoryChip icon={c.icon} color={c.color} size={36} />
+                  <CategoryChip icon={c.icon} color={c.color} emoji={c.emoji} size={36} />
                   <View style={styles.rankInfo}>
                     <View style={styles.rankTop}>
                       <Text style={styles.rankName} numberOfLines={1}>
@@ -210,26 +218,40 @@ export default function LedgerStatsScreen() {
 
           {/* 本月每日支出趋势 */}
           <SectionTitle>本月每日支出</SectionTitle>
-          <CreamCard>
-            <LineChart
-              data={lineData}
-              height={170}
-              thickness={2.5}
-              color="#e8a05c"
-              dataPointsColor="#e8a05c"
-              hideDataPoints={false}
-              noOfSections={4}
-              yAxisColor={BORDER}
-              xAxisColor={BORDER}
-              yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
-              xAxisLabelTextStyle={{ color: TEXT_MUTED, fontSize: 9 }}
-              yAxisLabelWidth={40}
-              adjustToWidth
-              disableScroll
-              isAnimated
-              rulesType="solid"
-              rulesColor="#f6edde"
-            />
+          <CreamCard style={{ paddingHorizontal: 12, paddingVertical: 16 }}>
+            <View
+              style={styles.chartWrap}
+              onLayout={e => {
+                const w = Math.floor(e.nativeEvent.layout.width);
+                if (w > 0 && w !== chartWidth) setChartWidth(w);
+              }}
+            >
+              {chartWidth > 0 ? (
+                <LineChart
+                  data={lineData}
+                  // 图表总宽 = 绘图区 width + y 轴标签宽（40），这里预留 8px 防止末位标签被裁
+                  width={Math.max(chartWidth - Y_AXIS_WIDTH - 8, 80)}
+                  height={170}
+                  thickness={2.5}
+                  color="#e8a05c"
+                  dataPointsColor="#e8a05c"
+                  hideDataPoints={false}
+                  noOfSections={4}
+                  yAxisColor={BORDER}
+                  xAxisColor={BORDER}
+                  yAxisTextStyle={{ color: '#b09c88', fontSize: 10 }}
+                  xAxisLabelTextStyle={{ color: TEXT_MUTED, fontSize: 9, width: 34, textAlign: 'center' }}
+                  yAxisLabelWidth={Y_AXIS_WIDTH}
+                  initialSpacing={8}
+                  endSpacing={8}
+                  adjustToWidth
+                  disableScroll
+                  isAnimated
+                  rulesType="solid"
+                  rulesColor="#f6edde"
+                />
+              ) : null}
+            </View>
           </CreamCard>
 
           {/* 近 12 个月支出趋势 */}
@@ -248,6 +270,8 @@ export default function LedgerStatsScreen() {
     </View>
   );
 }
+
+const Y_AXIS_WIDTH = 40;
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: LIGHT_THEME.background },
@@ -305,6 +329,8 @@ const styles = StyleSheet.create({
   rankName: { fontSize: 14, fontWeight: '600', color: TEXT_MAIN, flex: 1 },
   rankValue: { fontSize: 13, fontWeight: '700', color: TEXT_MAIN, marginLeft: 8 },
   rankPercent: { fontSize: 12, fontWeight: '700', color: PRIMARY_DEEP, width: 46, textAlign: 'right' },
+
+  chartWrap: { width: '100%', maxWidth: '100%', overflow: 'hidden' },
 
   barsRow: {
     flexDirection: 'row',

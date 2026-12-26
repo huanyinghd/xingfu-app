@@ -11,6 +11,7 @@ import * as Clipboard from 'expo-clipboard';
 import dayjs from 'dayjs';
 import Toast from 'react-native-toast-message';
 import { ledger, LedgerRecord } from '@/utils/storage';
+import { emojiForCategory } from '@/utils/ledgerCategories';
 import {
   LedgerPage,
   Card,
@@ -36,7 +37,7 @@ import {
 
 const DayRecordRow: React.FC<{ record: LedgerRecord }> = ({ record }) => (
   <View style={styles.dayRecordRow}>
-    <CategoryChip icon={record.categoryIcon} color={record.categoryColor} size={30} />
+    <CategoryChip icon={record.categoryIcon} color={record.categoryColor} emoji={emojiForCategory(record.categoryId)} size={30} />
     <View style={styles.dayRecordInfo}>
       <Text style={styles.dayRecordName} numberOfLines={1}>
         {record.categoryName}

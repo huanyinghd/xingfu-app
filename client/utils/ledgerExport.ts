@@ -657,6 +657,7 @@ function fallbackCategory(type: LedgerRecordType): LedgerCategory {
       id,
       name: type === 'income' ? '其他收入' : '日用百货',
       icon: 'help-circle',
+      emoji: type === 'income' ? '✨' : '🧻',
       color: '#b09c88',
       type,
       group: type === 'income' ? 'income' : 'other',

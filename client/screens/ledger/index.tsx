@@ -32,7 +32,7 @@ import {
   LedgerRecord,
   LedgerCustomCategory,
 } from '@/utils/storage';
-import { LedgerCategory, mergeCategories, getCategoryById } from '@/utils/ledgerCategories';
+import { LedgerCategory, mergeCategories, getCategoryById, emojiForCategory } from '@/utils/ledgerCategories';
 import {
   formatMoney,
   sumPeriod,
@@ -78,7 +78,10 @@ const GROUP_EMOJI: Record<string, string> = {
   income: '💰',
 };
 
-const emojiOfCategory = (category?: LedgerCategory, type?: string): string => {
+const emojiOfCategory = (category?: LedgerCategory, type?: string, categoryId?: string): string => {
+  const byId = emojiForCategory(categoryId);
+  if (byId && byId !== '📦') return byId;
+  if (category?.emoji) return category.emoji;
   if (category?.group && GROUP_EMOJI[category.group]) return GROUP_EMOJI[category.group];
   if (type === 'income') return GROUP_EMOJI.income;
   return GROUP_EMOJI.other;
@@ -100,7 +103,7 @@ const RecordRow: React.FC<{
 }> = ({ record, category, onPress }) => (
   <PressableScale style={styles.recordRow} onPress={onPress}>
     <View style={styles.recordEmojiWrap}>
-      <Text style={styles.recordEmoji}>{emojiOfCategory(category, record.type)}</Text>
+      <Text style={styles.recordEmoji}>{emojiOfCategory(category, record.type, record.categoryId)}</Text>
     </View>
     <View style={styles.recordInfo}>
       <Text style={styles.recordName} numberOfLines={1}>

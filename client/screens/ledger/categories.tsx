@@ -29,12 +29,12 @@ import {
 } from '@/components/ledger-ui';
 
 const TypeChip: React.FC<{
-  icon: string;
+  emoji?: string;
   name: string;
   color: string;
-}> = ({ icon, name, color }) => (
+}> = ({ emoji, name }) => (
   <View style={styles.chip}>
-    <Feather name={icon as any} size={14} color={color} />
+    <Text style={styles.chipEmoji}>{emoji || '📦'}</Text>
     <Text style={styles.chipText}>{name}</Text>
   </View>
 );
@@ -82,12 +82,12 @@ export default function LedgerCategoriesScreen() {
   };
 
   const groups = [
-    { key: 'clothing', title: '衣', icon: 'shopping-bag' as const, color: '#b07b4f' },
-    { key: 'food', title: '食', icon: 'coffee' as const, color: '#E88C5A' },
-    { key: 'housing', title: '住', icon: 'home' as const, color: '#7b9e6b' },
-    { key: 'transport', title: '行', icon: 'truck' as const, color: '#7FB5C8' },
-    { key: 'other', title: '其他', icon: 'grid' as const, color: '#c9945f' },
-    { key: 'income', title: '收入', icon: 'trending-up' as const, color: '#8FAE8B' },
+    { key: 'clothing', title: '衣', emoji: '👕', color: '#b07b4f' },
+    { key: 'food', title: '食', emoji: '🍜', color: '#E88C5A' },
+    { key: 'housing', title: '住', emoji: '🏠', color: '#7b9e6b' },
+    { key: 'transport', title: '行', emoji: '🚌', color: '#7FB5C8' },
+    { key: 'other', title: '其他', emoji: '📦', color: '#c9945f' },
+    { key: 'income', title: '收入', emoji: '💰', color: '#8FAE8B' },
   ];
 
   return (
@@ -110,14 +110,14 @@ export default function LedgerCategoriesScreen() {
           <Card key={group.key} style={styles.groupCard} padding={14}>
             <View style={styles.groupHeader}>
               <View style={[styles.groupIcon, { backgroundColor: group.color + '22' }]}>
-                <Feather name={group.icon} size={16} color={group.color} />
+                <Text style={styles.groupEmoji}>{group.emoji}</Text>
               </View>
               <Text style={styles.groupTitle}>{group.title}</Text>
               <Text style={styles.groupCount}>{items.length} 项</Text>
             </View>
             <View style={styles.chipWrap}>
               {items.map(item => (
-                <TypeChip key={item.id} icon={item.icon} name={item.name} color={group.color} />
+                <TypeChip key={item.id} emoji={item.emoji} name={item.name} color={group.color} />
               ))}
             </View>
           </Card>
@@ -143,7 +143,7 @@ export default function LedgerCategoriesScreen() {
           return (
             <Card key={cat.id} style={styles.customRow} padding={14}>
               <View style={styles.customIconWrap}>
-                <Feather name={(cat.type === 'income' ? 'trending-up' : 'plus') as any} size={18} color={color} />
+                <Text style={styles.customEmoji}>{cat.type === 'income' ? '💰' : '🏷️'}</Text>
               </View>
               <View style={styles.customInfo}>
                 <Text style={styles.customName}>{cat.name}</Text>
@@ -264,6 +264,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
   },
+  chipEmoji: { fontSize: 13 },
+  groupEmoji: { fontSize: 15 },
+  customEmoji: { fontSize: 17 },
   chipText: { fontSize: 12, fontWeight: '600', color: TEXT_MAIN },
   customHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   customCount: { fontSize: 13, color: TEXT_MUTED },
